@@ -28,6 +28,7 @@ const SubjectWorkspace = () => {
   const [isGenerateModalOpen, setIsGenerateModalOpen] = useState(false);
   const [isMaterialUploadModalOpen, setIsMaterialUploadModalOpen] = useState(false);
   const [user, setUser] = useState(null);
+  const [subjectPerformance, setSubjectPerformance] = useState(null);
 
   const fetchSubjectAndUnits = async () => {
     setLoading(true);
@@ -64,6 +65,17 @@ const SubjectWorkspace = () => {
       } catch (unitErr) {
         console.warn('Could not fetch units for subject:', unitErr);
         setUnits([]);
+      }
+
+      // 3. Fetch Subject Performance Metrics (non-blocking)
+      try {
+        const perfRes = await fetch(`/api/performance/subjects/${subjectId}`, { credentials: 'include' });
+        const perfJson = await perfRes.json();
+        if (perfRes.ok && perfJson.success) {
+          setSubjectPerformance(perfJson);
+        }
+      } catch (perfErr) {
+        console.warn('Could not fetch subject performance:', perfErr);
       }
     } catch (err) {
       console.error('Error loading subject workspace:', err);
@@ -289,6 +301,14 @@ const SubjectWorkspace = () => {
                   <div className={styles.xpTrack}>
                     <div className={styles.xpFill} style={{ width: `${subjectMastery}%` }}></div>
                   </div>
+                  {subjectPerformance?.overall?.totalAttempts > 0 && (
+                    <div style={{ marginTop: '0.5rem', fontSize: '0.8rem', color: '#6b7280' }}>
+                      Accuracy: {subjectPerformance.overall.accuracyPercent}%
+                      {subjectPerformance.weakTopics?.length > 0
+                        ? ` · ${subjectPerformance.weakTopics.length} weak topic(s)`
+                        : ''}
+                    </div>
+                  )}
                 </div>
 
                 {/* Units Stat */}

@@ -25,6 +25,7 @@ describe('AI Generation Service - generateContent', () => {
 
   beforeEach(() => {
     mock.restoreAll();
+    process.env.AI_PROVIDER = 'fallback';
     process.env.GEMINI_API_KEY = 'test-api-key';
   });
 

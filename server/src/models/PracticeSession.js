@@ -26,6 +26,23 @@ const answerSchema = new mongoose.Schema(
       min: 0,
       default: 0,
     },
+    evaluation: {
+      score: Number,
+      maxScore: Number,
+      headline: String,
+      feedback: String,
+      missingPoints: [String],
+      criteria: [
+        {
+          _id: false,
+          title: String,
+          description: String,
+        },
+      ],
+      quickTip: String,
+      sourceChunkIds: [String],
+      usedFallback: Boolean,
+    },
     answeredAt: {
       type: Date,
       default: Date.now,

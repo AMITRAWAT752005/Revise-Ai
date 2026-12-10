@@ -25,6 +25,7 @@ const TopicDetail = () => {
   const [error, setError] = useState(null);
   const [isMaterialUploadModalOpen, setIsMaterialUploadModalOpen] = useState(false);
   const [isGenerateModalOpen, setIsGenerateModalOpen] = useState(false);
+  const [topicPerformance, setTopicPerformance] = useState(null);
 
   const fetchTopicAndContext = async () => {
     setLoading(true);
@@ -72,6 +73,17 @@ const TopicDetail = () => {
         } catch (subErr) {
           console.warn('Could not fetch subject for topic breadcrumbs:', subErr);
         }
+      }
+
+      // 4. Fetch Topic Performance Metrics (non-blocking)
+      try {
+        const perfRes = await fetch(`/api/performance/topics/${topicId}`, { credentials: 'include' });
+        const perfJson = await perfRes.json();
+        if (perfRes.ok && perfJson.success) {
+          setTopicPerformance(perfJson);
+        }
+      } catch (perfErr) {
+        console.warn('Could not fetch topic performance:', perfErr);
       }
     } catch (err) {
       console.error('Error loading topic details:', err);
@@ -391,6 +403,11 @@ const TopicDetail = () => {
                     </div>
 
                     <p className={styles.progressEncouragement}>{encouragementText}</p>
+                    {topicPerformance?.overall?.totalAttempts > 0 && (
+                      <p style={{ marginTop: '0.5rem', fontSize: '0.85rem', color: '#4b5563' }}>
+                        Practice Accuracy: {topicPerformance.overall.accuracyPercent}% ({topicPerformance.overall.totalAttempts} attempts)
+                      </p>
+                    )}
                   </div>
                 </div>
               </section>

@@ -37,8 +37,26 @@ export const completePracticeSession = (sessionId) => request(
   { method: 'POST', body: JSON.stringify({}) },
 );
 
+export const getTodaysRevision = (subjectId) => request(
+  subjectId ? `/api/revisions/today?subjectId=${encodeURIComponent(subjectId)}` : '/api/revisions/today',
+  { method: 'GET' },
+);
+
+export const startUnifiedRevisionSession = (options = {}) => request('/api/revisions/sessions', {
+  method: 'POST',
+  body: JSON.stringify(options),
+});
+
+export const completeUnifiedRevisionSession = (sessionId, payload = {}) => request(
+  `/api/revisions/sessions/${sessionId}/complete`,
+  { method: 'POST', body: JSON.stringify(payload) },
+);
+
 export default {
   startPracticeSession,
   submitPracticeAnswer,
   completePracticeSession,
+  getTodaysRevision,
+  startUnifiedRevisionSession,
+  completeUnifiedRevisionSession,
 };

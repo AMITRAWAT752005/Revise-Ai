@@ -1,14 +1,16 @@
 import User from '../models/User.js';
 import UserProgress from '../models/UserProgress.js';
 import Subject from '../models/Subject.js';
+import { getPerformanceAnalytics } from './performanceService.js';
 
 export const getDashboard = async (userId) => {
-  const [user, progress, subjects] = await Promise.all([
+  const [user, progress, subjects, performance] = await Promise.all([
     User.findById(userId).select('name avatar'),
     UserProgress.findOne({ userId }),
     Subject.find({ userId })
       .select('_id name colour mastery totalUnits totalTopics totalQuestions status createdAt updatedAt')
       .sort({ createdAt: -1 }),
+    getPerformanceAnalytics(userId).catch(() => null),
   ]);
 
   if (!user) {
@@ -37,7 +39,10 @@ export const getDashboard = async (userId) => {
       dailyCompleted: progress?.dailyRevisionCompleted ?? 0,
       dailyTarget: progress?.dailyRevisionGoal ?? (subjects.length > 0 ? 20 : 0),
       readiness: avgMastery,
-      smartFocus: subjects[0]?.name || 'Active Focus',
+      accuracyPercent: performance?.overall?.accuracyPercent ?? 0,
+      totalAttempts: performance?.overall?.totalAttempts ?? 0,
+      weakTopics: performance?.weakTopics ?? [],
+      smartFocus: performance?.weakTopics?.[0]?.topicName || subjects[0]?.name || 'Active Focus',
     },
     subjects: subjects.map(
       ({ _id, name, colour, mastery, totalUnits, totalTopics, totalQuestions, status, createdAt, updatedAt }) => ({

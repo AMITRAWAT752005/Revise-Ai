@@ -16,6 +16,8 @@ import searchRoutes from './routes/searchRoutes.js';
 import aiRoutes from './routes/aiRoutes.js';
 import questionRoutes from './routes/questionRoutes.js';
 import flashcardRoutes from './routes/flashcardRoutes.js';
+import performanceRoutes from './routes/performanceRoutes.js';
+import revisionRoutes from './routes/revisionRoutes.js';
 import practiceSessionRoutes from './routes/practiceSessionRoutes.js';
 
 const app = express();
@@ -56,6 +58,8 @@ app.use('/api/search', searchRoutes);
 app.use('/api/ai', aiRoutes);
 app.use('/api/questions', questionRoutes);
 app.use('/api/flashcards', flashcardRoutes);
+app.use('/api/performance', performanceRoutes);
+app.use('/api/revisions', revisionRoutes);
 app.use('/api/practice-sessions', practiceSessionRoutes);
 app.use('/api', unitRoutes);
 app.use('/api', topicRoutes);

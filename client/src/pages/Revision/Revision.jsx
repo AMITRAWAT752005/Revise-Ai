@@ -92,6 +92,7 @@ const Revision = () => {
   const [practiceLoading, setPracticeLoading] = useState(false);
   const [practiceError, setPracticeError] = useState(null);
   const [feedbackData, setFeedbackData] = useState(null);
+  const [subjectiveEvalData, setSubjectiveEvalData] = useState(null);
 
   useEffect(() => {
     try {
@@ -324,18 +325,67 @@ const Revision = () => {
     setCurrentMode('short_answer');
   };
 
-  const handleShortAnswerSubmit = (submittedText) => {
+  const handleShortAnswerSubmit = async (submittedText) => {
     setUserAnswer(submittedText);
     const question = practiceQuestions[0];
     if (practiceSession && question?.type === 'OneWord') {
       submitObjectiveAnswer(question, submittedText);
       return;
     }
+
+    if (practiceSession && question) {
+      setPracticeLoading(true);
+      setPracticeError(null);
+      try {
+        const result = await submitPracticeAnswer(practiceSession._id, {
+          questionId: question._id,
+          answer: submittedText,
+        });
+        const evalResult = result.evaluation || {};
+        const xpEarned = Math.round(((evalResult.score || 0) / (evalResult.maxScore || 10)) * 20);
+        setSubjectiveEvalData({
+          questionIndex: result.answered || 1,
+          totalQuestions: result.total || sessionQuestions.length || 1,
+          question: question.questionText,
+          userAnswer: submittedText,
+          idealAnswer: result.idealAnswer || question.idealAnswer,
+          score: typeof evalResult.score === 'number' ? evalResult.score : 0,
+          maxScore: evalResult.maxScore || 10,
+          xpEarned,
+          headline: evalResult.headline || (result.isCorrect ? 'Good Answer!' : 'Needs Review'),
+          summary: evalResult.feedback || result.explanation || '',
+          criteria: Array.isArray(evalResult.criteria) ? evalResult.criteria : [],
+          quickTip: evalResult.quickTip || result.explanation || '',
+        });
+        setPracticeQuestions((prev) => prev.slice(1));
+        setPracticeSession((prev) => prev ? {
+          ...prev,
+          answers: [
+            ...(prev.answers || []),
+            { questionId: question._id, answer: submittedText, isCorrect: result.isCorrect },
+          ],
+          score: result.score,
+        } : prev);
+        setTotalXpEarned((prev) => prev + xpEarned);
+        if (result.isCorrect) setCorrectAnswersCount((prev) => prev + 1);
+        setCurrentMode('evaluation');
+      } catch (error) {
+        setPracticeError(error.message);
+      } finally {
+        setPracticeLoading(false);
+      }
+      return;
+    }
+
     setTotalXpEarned((prev) => prev + 20);
     setCurrentMode('evaluation');
   };
 
-  const handleEvaluationNext = () => {
+  const handleEvaluationNext = async () => {
+    if (practiceSession) {
+      await handlePracticeFeedbackNext();
+      return;
+    }
     setCurrentMode('combo_reward');
   };
 
@@ -561,12 +611,7 @@ const Revision = () => {
               {/* 6. AI Short Answer Evaluation */}
               {currentMode === 'evaluation' && (
                 <ShortAnswerEvaluation
-                  data={practiceSession ? {
-                    question: practiceQuestions[0]?.questionText,
-                    userAnswer,
-                    idealAnswer: practiceQuestions[0]?.idealAnswer,
-                    summary: practiceQuestions[0]?.explanation || '',
-                  } : {
+                  data={practiceSession && subjectiveEvalData ? subjectiveEvalData : {
                     questionIndex: 6,
                     totalQuestions: 17,
                     question: '',

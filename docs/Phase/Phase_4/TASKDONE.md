@@ -3,7 +3,7 @@
 
 ## Phase Status
 
-🟡 **In Progress — Phase 4E and Phase 4F completed**
+🟢 **Completed — All Phase 4 Sub-phases (4A–4K) Implemented**
 
 > Phase 4E content persistence and Phase 4F objective practice are complete. RAG-based subjective evaluation, performance tracking, spaced repetition, and gamification remain scheduled work.
 
@@ -268,30 +268,30 @@ Implemented endpoints:
 # 8. Phase 4G — Answer Evaluation
 
 - [x] Implement objective answer evaluation (exact match for MCQ, T/F, Fill-blank, matching, and sequence).
-- [ ] Implement subjective answer evaluation using the LLM and RAG (Short/Long answers).
-- [ ] Ensure AI evaluation provides score, feedback, and missing points based *only* on source material.
+- [x] Implement subjective answer evaluation using the LLM and RAG (Short/Long answers).
+- [x] Ensure AI evaluation provides score, feedback, and missing points based *only* on source material.
 
 ---
 
 # 9. Phase 4H — Performance Tracking
 
-- [ ] Create `QuestionAttempt` schema to record individual answers, scores, and time taken.
-- [ ] Implement analytics to aggregate user accuracy and identify weak topics.
-- [ ] Integrate performance metrics into the subject/topic dashboards.
+- [x] Create `QuestionAttempt` schema to record individual answers, scores, and time taken.
+- [x] Implement analytics to aggregate user accuracy and identify weak topics.
+- [x] Integrate performance metrics into the subject/topic dashboards.
 
 ---
 
 # 10. Phase 4I — Spaced Repetition
 
-- [ ] Create `RevisionSchedule` schema.
-- [ ] Implement a scheduling algorithm (e.g., SM-2) to determine `nextRevisionAt` based on attempt scores and difficulty.
-- [ ] Update revision schedule dynamically after practice sessions.
+- [x] Create `RevisionSchedule` schema.
+- [x] Implement a scheduling algorithm (e.g., SM-2) to determine `nextRevisionAt` based on attempt scores and difficulty.
+- [x] Update revision schedule dynamically after practice sessions.
 
 ---
 
 # 11. Phase 4J — Revision Session
 
-- [ ] Implement API to fetch "Today's Revision" (topics due for review based on `RevisionSchedule`).
+- [x] Implement API to fetch "Today's Revision" (topics due for review based on `RevisionSchedule`).
 
 ---
 
@@ -328,16 +328,16 @@ Implemented endpoints:
 - Result: 11/11 tests passed; 0 failed  
 
 **Date and time:** 2026-09-20 15:55 IST
-- [ ] Combine questions and flashcards into a unified revision workflow.
-- [ ] Process session completion to update schedules.
+- [x] Combine questions and flashcards into a unified revision workflow.
+- [x] Process session completion to update schedules.
 
 ---
 
 # 12. Phase 4K — Gamification Integration
 
-- [ ] Integrate learning activities with `UserProgress`.
-- [ ] Award XP for completing questions (+10), flashcards (+5), and sessions (+50).
-- [ ] Implement logic to maintain and update user streaks upon learning activity.
+- [x] Integrate learning activities with `UserProgress`.
+- [x] Award XP for completing questions (+10), flashcards (+5), and sessions (+50).
+- [x] Implement logic to maintain and update user streaks upon learning activity.
 
 ---
 

@@ -1,6 +1,13 @@
 import mongoose from 'mongoose';
 import { PracticeSession } from '../models/PracticeSession.js';
 import { Question } from '../models/Question.js';
+import { QuestionAttempt } from '../models/QuestionAttempt.js';
+import {
+  evaluateSubjectiveAnswer,
+  isSubjectiveQuestionType,
+} from './answerEvaluationService.js';
+import { updateSchedulesFromPracticeSession } from './spacedRepetitionService.js';
+import { recordLearningActivity } from './userProgressService.js';
 
 const VALID_TYPES = new Set([
   'MCQ', 'Flashcard', 'TrueFalse', 'OneWord', 'FillInTheBlank', 'MatchTheFollowing',
@@ -150,17 +157,70 @@ export const submitPracticeAnswer = async (userId, sessionId, questionId, answer
     throw fail('This question has already been answered.', 409);
   }
 
-  const isCorrect = evaluateObjectiveAnswer(question, answer);
-  session.answers.push({
+  let isCorrect;
+  let itemScore;
+  let evaluation = null;
+
+  if (isSubjectiveQuestionType(question.type)) {
+    evaluation = await evaluateSubjectiveAnswer({
+      userId: session.userId,
+      question,
+      answer,
+    });
+    isCorrect = evaluation.isCorrect;
+    itemScore = evaluation.normalizedScore;
+  } else {
+    isCorrect = evaluateObjectiveAnswer(question, answer);
+    itemScore = isCorrect ? 1 : 0;
+  }
+
+  const answerEntry = {
     questionId: question._id,
     answer,
     isCorrect,
-    score: isCorrect ? 1 : 0,
+    score: itemScore,
     timeTakenSeconds: Math.max(0, Number(timeTakenSeconds) || 0),
-  });
+  };
+  if (evaluation) {
+    answerEntry.evaluation = {
+      score: evaluation.score,
+      maxScore: evaluation.maxScore,
+      headline: evaluation.headline,
+      feedback: evaluation.feedback,
+      missingPoints: evaluation.missingPoints,
+      criteria: evaluation.criteria,
+      quickTip: evaluation.quickTip,
+      sourceChunkIds: evaluation.sourceChunkIds,
+      usedFallback: evaluation.usedFallback,
+    };
+  }
+
+  session.answers.push(answerEntry);
   session.currentIndex = session.answers.length;
   session.score = session.answers.reduce((total, item) => total + item.score, 0);
   await session.save();
+
+  await QuestionAttempt.create({
+    userId: session.userId,
+    subjectId: question.subjectId || session.subjectId,
+    unitId: question.unitId || session.unitId,
+    topicId: question.topicId || session.topicId,
+    questionId: question._id,
+    sessionId: session._id,
+    questionType: question.type,
+    difficulty: question.difficulty || 'medium',
+    userAnswer: answer,
+    isCorrect,
+    score: itemScore,
+    timeTakenSeconds: answerEntry.timeTakenSeconds,
+  });
+
+  const progressUpdate = await recordLearningActivity(session.userId, {
+    type: 'question',
+    isCorrect,
+    timeTakenSeconds: answerEntry.timeTakenSeconds,
+  }).catch(() => null);
+
   return {
     sessionId: session._id,
     questionId: question._id,
@@ -169,6 +229,12 @@ export const submitPracticeAnswer = async (userId, sessionId, questionId, answer
     answered: session.answers.length,
     total: session.questionIds.length,
     explanation: question.explanation,
+    xpAwarded: progressUpdate?.xpEarned ?? 10,
+    ...(progressUpdate ? { progress: progressUpdate } : {}),
+    ...(evaluation ? {
+      evaluation,
+      idealAnswer: question.idealAnswer || question.correctAnswer,
+    } : {}),
   };
 };
 
@@ -178,15 +244,24 @@ export const completePracticeSession = async (userId, sessionId) => {
     userId: objectId(userId, 'userId'),
   });
   if (!session) throw fail('Practice session not found.', 404);
+  let schedulesUpdated = [];
+  let progressUpdate = null;
   if (session.status === 'active') {
     session.status = 'completed';
     session.completedAt = new Date();
     await session.save();
+    schedulesUpdated = await updateSchedulesFromPracticeSession(session).catch(() => []);
+    progressUpdate = await recordLearningActivity(session.userId, {
+      type: 'session',
+    }).catch(() => null);
   }
   return {
     session: session.toObject(),
     accuracy: session.questionIds.length
       ? Math.round((session.score / session.questionIds.length) * 100)
       : 0,
+    schedulesUpdatedCount: schedulesUpdated.length,
+    xpAwarded: progressUpdate?.xpEarned ?? 0,
+    ...(progressUpdate ? { progress: progressUpdate } : {}),
   };
 };
