@@ -1,23 +1,13 @@
 import React, { useState } from 'react';
 import styles from './ShortAnswerCard.module.css';
 
-const defaultShortAnswer = {
-  subject: 'Networking Fundamentals',
-  questionIndex: 4,
-  totalQuestions: 10,
-  question: 'What is the difference between TCP and UDP?',
-  description: 'Provide a brief explanation focusing on connection type and reliability.',
-  maxLength: 300,
-  initialAnswer: ''
-};
-
-const ShortAnswerCard = ({ data = defaultShortAnswer, onSubmit, onBack }) => {
+const ShortAnswerCard = ({ data = {}, onSubmit, onBack }) => {
   const activeData = {
-    subject: data.subject || 'Networking Fundamentals',
-    questionIndex: data.questionIndex || 4,
-    totalQuestions: data.totalQuestions || 10,
-    question: data.question || data.questionText || 'What is the primary difference between TCP and UDP?',
-    description: data.description || data.idealAnswer || 'Provide a brief explanation focusing on connection type and reliability.',
+    subject: data.subject || '',
+    questionIndex: data.questionIndex || 0,
+    totalQuestions: data.totalQuestions || 0,
+    question: data.question || data.questionText || '',
+    description: data.description || '',
     maxLength: data.maxLength || 300,
     initialAnswer: data.initialAnswer || ''
   };

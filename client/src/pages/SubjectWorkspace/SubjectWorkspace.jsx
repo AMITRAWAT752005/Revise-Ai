@@ -4,6 +4,7 @@ import SideNavBar from '../../components/Navigation/SideNavBar';
 import BottomNavBar from '../../components/Navigation/BottomNavBar';
 import UploadSyllabusModal from '../../components/UploadSyllabusModal/UploadSyllabusModal';
 import MaterialUploadModal from '../../components/MaterialUploadModal/MaterialUploadModal';
+import GenerateQuestionsModal from '../../components/GenerateQuestionsModal/GenerateQuestionsModal';
 import MaterialList from '../../components/MaterialList/MaterialList';
 import styles from './SubjectWorkspace.module.css';
 
@@ -24,6 +25,7 @@ const SubjectWorkspace = () => {
   const [error, setError] = useState(null);
   const [expandedUnit, setExpandedUnit] = useState(null);
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
+  const [isGenerateModalOpen, setIsGenerateModalOpen] = useState(false);
   const [isMaterialUploadModalOpen, setIsMaterialUploadModalOpen] = useState(false);
   const [user, setUser] = useState(null);
 
@@ -115,7 +117,11 @@ const SubjectWorkspace = () => {
   const shortSubjectName = subjectData?.name || 'Subject';
 
   const handleStartRevision = () => {
-    navigate(`/revision?subject=${encodeURIComponent(subjectName)}`);
+    const params = new URLSearchParams({
+      subjectId,
+      subject: subjectName,
+    });
+    navigate(`/revision?${params.toString()}`);
   };
 
   // Calculate dynamic metrics
@@ -246,6 +252,16 @@ const SubjectWorkspace = () => {
                       upload
                     </span>
                     <span>Upload Material</span>
+                  </button>
+                  <button
+                    className={styles.uploadMaterialBtn}
+                    onClick={() => setIsGenerateModalOpen(true)}
+                    style={{ background: '#f5f3ff', color: '#4441cc', borderColor: '#c7d2fe' }}
+                  >
+                    <span className="material-symbols-outlined" style={{ fontSize: '18px', color: '#4441cc' }}>
+                      auto_awesome
+                    </span>
+                    <span>Generate AI Revision</span>
                   </button>
                   <button className={styles.startRevisionBtn} onClick={handleStartRevision}>
                     <span>Start Revision</span>
@@ -523,6 +539,12 @@ const SubjectWorkspace = () => {
         onClose={() => setIsMaterialUploadModalOpen(false)}
         onUploadSuccess={triggerMaterialListUpdate}
         subjectId={subjectId}
+      />
+      <GenerateQuestionsModal
+        isOpen={isGenerateModalOpen}
+        onClose={() => setIsGenerateModalOpen(false)}
+        subjectId={subjectId}
+        subjectName={subjectName}
       />
     </div>
   );

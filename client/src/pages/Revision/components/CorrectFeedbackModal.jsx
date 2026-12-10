@@ -1,25 +1,18 @@
 import React from 'react';
 import styles from './CorrectFeedbackModal.module.css';
 
-const defaultCorrectData = {
-  subject: 'Cell Biology 101',
-  progressIndex: 14,
-  progressTotal: 20,
-  xpEarned: 10,
-  question: 'What organelle is known as the powerhouse of the cell?',
-  answer: 'Mitochondria',
-  explanation:
-    "Mitochondria generate most of the chemical energy needed to power the cell's biochemical reactions."
-};
-
 const CorrectFeedbackModal = ({
-  data = defaultCorrectData,
+  data = {},
   onNext,
   onAgain,
   onClose
 }) => {
+  if (!data.question) {
+    return <div className={styles.cardContainer}>No feedback data is available for this session.</div>;
+  }
+
   const progressPercent = Math.round(
-    ((data.progressIndex || 14) / (data.progressTotal || 20)) * 100
+    ((data.progressIndex || 0) / (data.progressTotal || 1)) * 100
   );
 
   return (
@@ -49,7 +42,7 @@ const CorrectFeedbackModal = ({
           <div className={styles.xpBadge}>
             <div className={styles.xpInnerGlow}></div>
             <h2 className={styles.greatJobText}>GREAT JOB!</h2>
-            <p className={styles.xpBonusText}>+{data.xpEarned || 10} XP</p>
+            <p className={styles.xpBonusText}>+{data.xpEarned || 0} XP</p>
           </div>
         </div>
       </div>
@@ -61,7 +54,7 @@ const CorrectFeedbackModal = ({
           <div className={styles.progressLabels}>
             <span className={styles.subjectName}>{data.subject}</span>
             <span className={styles.progressCount}>
-              {data.progressIndex || 14} / {data.progressTotal || 20}
+              {data.progressIndex || 0} / {data.progressTotal || 0}
             </span>
           </div>
           <div className={styles.progressTrack}>

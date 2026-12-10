@@ -243,14 +243,27 @@ export const persistGeneratedItems = async (validatedItems, meta, deps = {}) => 
   const outcome = {
     saved: 0,
     duplicates: 0,
+    skipped: 0,
     failed: 0,
-    errors: [],
     savedIds: [],
+    duplicateIds: [],
+    skippedIds: [],
+    savedItems: [],
+    skippedItems: [],
+    errors: [],
   };
 
   for (const item of validatedItems) {
     try {
       const payload = mapItemToPayload(item, meta);
+      const itemText =
+        item.question ||
+        item.front ||
+        item.statement ||
+        item.scenario ||
+        item.statementWithMistake ||
+        item.idealAnswer ||
+        '';
 
       let result;
       if (item.type === 'Flashcard') {
@@ -263,15 +276,34 @@ export const persistGeneratedItems = async (validatedItems, meta, deps = {}) => 
         outcome.failed += 1;
         outcome.errors.push({
           type: item.type,
+          text: itemText,
           error: result.error?.message || result.errorMessage || 'Unknown persistence error',
         });
       } else if (result.duplicate) {
         outcome.duplicates += 1;
+        outcome.skipped += 1;
+        const existingId = result.data?._id ? result.data._id.toString() : null;
+        if (existingId) {
+          outcome.duplicateIds.push(existingId);
+          outcome.skippedIds.push(existingId);
+        }
+        outcome.skippedItems.push({
+          type: item.type,
+          text: itemText,
+          existingId,
+          reason: 'duplicate',
+        });
       } else {
         outcome.saved += 1;
-        if (result.data?._id) {
-          outcome.savedIds.push(result.data._id.toString());
+        const newId = result.data?._id ? result.data._id.toString() : null;
+        if (newId) {
+          outcome.savedIds.push(newId);
         }
+        outcome.savedItems.push({
+          type: item.type,
+          id: newId,
+          text: itemText,
+        });
       }
     } catch (err) {
       // Unexpected/uncaught error — treat as individual failure.

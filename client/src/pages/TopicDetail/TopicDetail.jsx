@@ -4,6 +4,7 @@ import SideNavBar from '../../components/Navigation/SideNavBar';
 import BottomNavBar from '../../components/Navigation/BottomNavBar';
 import MaterialUploadModal from '../../components/MaterialUploadModal/MaterialUploadModal';
 import MaterialList from '../../components/MaterialList/MaterialList';
+import GenerateQuestionsModal from '../../components/GenerateQuestionsModal/GenerateQuestionsModal';
 import styles from './TopicDetail.module.css';
 
 /**
@@ -11,6 +12,7 @@ import styles from './TopicDetail.module.css';
  * - Task 15: Topic Detail: 3NF
  * - Task 16: Mobile Views
  * - Task 24: Dynamic Data Integration
+ * - FIX-08: AI Question Generation Integration
  */
 const TopicDetail = () => {
   const { subjectId, unitId, topicId } = useParams();
@@ -22,6 +24,7 @@ const TopicDetail = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [isMaterialUploadModalOpen, setIsMaterialUploadModalOpen] = useState(false);
+  const [isGenerateModalOpen, setIsGenerateModalOpen] = useState(false);
 
   const fetchTopicAndContext = async () => {
     setLoading(true);
@@ -96,7 +99,13 @@ const TopicDetail = () => {
   const topicName = topicData?.name || 'Topic Detail';
 
   const handleStartRevision = () => {
-    navigate(`/revision?topic=${encodeURIComponent(topicName)}`);
+    const params = new URLSearchParams();
+    if (effectiveSubjectId) params.set('subjectId', effectiveSubjectId);
+    if (effectiveUnitId) params.set('unitId', effectiveUnitId);
+    if (topicId) params.set('topicId', topicId);
+    if (topicName) params.set('topic', topicName);
+    if (subjectName) params.set('subject', subjectName);
+    navigate(`/revision?${params.toString()}`);
   };
 
   const handleViewNotes = () => {
@@ -104,7 +113,13 @@ const TopicDetail = () => {
   };
 
   const handlePracticePYQs = () => {
-    navigate(`/revision?topic=${encodeURIComponent(topicName)}&mode=pyq`);
+    const params = new URLSearchParams();
+    if (effectiveSubjectId) params.set('subjectId', effectiveSubjectId);
+    if (effectiveUnitId) params.set('unitId', effectiveUnitId);
+    if (topicId) params.set('topicId', topicId);
+    if (topicName) params.set('topic', topicName);
+    params.set('mode', 'pyq');
+    navigate(`/revision?${params.toString()}`);
   };
 
   const triggerMaterialListUpdate = () => {
@@ -323,6 +338,16 @@ const TopicDetail = () => {
                           arrow_forward
                         </span>
                       </button>
+                      <button
+                        className={styles.ctaSecondaryBtn}
+                        onClick={() => setIsGenerateModalOpen(true)}
+                        style={{ background: '#f5f3ff', color: '#4441cc', borderColor: '#c7d2fe' }}
+                      >
+                        <span className="material-symbols-outlined" style={{ fontSize: '18px', color: '#4441cc' }}>
+                          auto_awesome
+                        </span>
+                        <span>Generate AI Revision</span>
+                      </button>
                       <button className={styles.ctaSecondaryBtn} onClick={handleViewNotes}>
                         <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>
                           description
@@ -405,6 +430,17 @@ const TopicDetail = () => {
         subjectId={effectiveSubjectId}
         unitId={effectiveUnitId}
         topicId={topicId}
+      />
+
+      <GenerateQuestionsModal
+        isOpen={isGenerateModalOpen}
+        onClose={() => setIsGenerateModalOpen(false)}
+        subjectId={effectiveSubjectId}
+        unitId={effectiveUnitId}
+        topicId={topicId}
+        subjectName={subjectName}
+        unitName={unitName}
+        topicName={topicName}
       />
     </div>
   );

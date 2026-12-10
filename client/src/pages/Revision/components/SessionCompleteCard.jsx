@@ -9,7 +9,8 @@ export default function SessionCompleteCard({
   xpEarned = 120,
   streakDays = 7,
   timeSpent = "4m 12s",
-  subject = "Computer Science & Engineering"
+  subject = "Computer Science & Engineering",
+  topicBreakdown = []
 }) {
   const navigate = useNavigate();
   const accuracy = Math.round((correctCount / totalQuestions) * 100);
@@ -95,35 +96,19 @@ export default function SessionCompleteCard({
         </div>
 
         <div className={styles.topicList}>
-          <div className={styles.topicItem}>
-            <div className={styles.topicMeta}>
-              <span className={styles.topicName}>Transport & Application Layer Protocols</span>
-              <span className={styles.topicScore}>100% Mastery</span>
+          {topicBreakdown.length === 0 ? (
+            <p className={styles.topicName}>No topic breakdown available for this session.</p>
+          ) : topicBreakdown.map((topic) => (
+            <div className={styles.topicItem} key={topic.name}>
+              <div className={styles.topicMeta}>
+                <span className={styles.topicName}>{topic.name}</span>
+                <span className={styles.topicScore}>{topic.score}% Mastery</span>
+              </div>
+              <div className={styles.progressBarBg}>
+                <div className={styles.progressBarFill} style={{ width: `${topic.score}%` }} />
+              </div>
             </div>
-            <div className={styles.progressBarBg}>
-              <div className={styles.progressBarFill} style={{ width: '100%' }} />
-            </div>
-          </div>
-
-          <div className={styles.topicItem}>
-            <div className={styles.topicMeta}>
-              <span className={styles.topicName}>Memory Hierarchy & Cache Latencies</span>
-              <span className={styles.topicScore}>94% Mastery</span>
-            </div>
-            <div className={styles.progressBarBg}>
-              <div className={styles.progressBarFill} style={{ width: '94%' }} />
-            </div>
-          </div>
-
-          <div className={styles.topicItem}>
-            <div className={styles.topicMeta}>
-              <span className={styles.topicName}>CPU Process Scheduling & Starvation</span>
-              <span className={styles.topicScore}>88% Mastery</span>
-            </div>
-            <div className={styles.progressBarBg}>
-              <div className={styles.progressBarFill} style={{ width: '88%' }} />
-            </div>
-          </div>
+          ))}
         </div>
       </div>
 

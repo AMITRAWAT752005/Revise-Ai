@@ -1,13 +1,6 @@
 import React, { useState } from 'react';
 import styles from './RankItCard.module.css';
 
-const INITIAL_ITEMS = [
-  { id: 'ram', name: 'RAM (Random Access Memory)', desc: 'Volatile main memory (DRAM)', correctRank: 2 },
-  { id: 'hdd', name: 'HDD (Hard Disk Drive)', desc: 'Magnetic spinning platters with mechanical seek times', correctRank: 4 },
-  { id: 'cache', name: 'CPU Cache (L1/L2/L3)', desc: 'SRAM built directly into the processor die', correctRank: 1 },
-  { id: 'ssd', name: 'SSD (Solid State Drive)', desc: 'Non-volatile high-speed NAND flash storage', correctRank: 3 }
-];
-
 export default function RankItCard({ 
   data,
   onCorrect, 
@@ -17,15 +10,19 @@ export default function RankItCard({
   subject,
   topic
 }) {
-  const activeTitle = data?.title || title || "Rank Memory Hierarchy";
-  const activeInstruction = data?.instruction || instruction || "Arrange the storage types from FASTEST to SLOWEST access latency.";
-  const activeSubject = data?.subject || subject || "Computer Architecture";
-  const activeTopic = data?.topic || topic || "Memory Hierarchy & Latency";
-  const initialItems = data?.items || INITIAL_ITEMS;
+  const activeTitle = data?.title || title || data?.questionText || '';
+  const activeInstruction = data?.instruction || instruction || '';
+  const activeSubject = data?.subject || subject || '';
+  const activeTopic = data?.topic || topic || '';
+  const initialItems = Array.isArray(data?.items) ? data.items : [];
 
   const [items, setItems] = useState(initialItems);
   const [isChecked, setIsChecked] = useState(false);
   const [isPerfect, setIsPerfect] = useState(false);
+
+  if (initialItems.length === 0) {
+    return <div className={styles.container}>No ranking question is available for this session.</div>;
+  }
 
   const moveItem = (index, delta) => {
     const target = index + delta;
@@ -156,7 +153,7 @@ export default function RankItCard({
               </div>
               <h3 className={styles.perfectTitle}>PERFECT ORDER!</h3>
               <p className={styles.perfectSubtext}>
-                CPU Cache (~1ns) ➔ RAM (~50ns) ➔ NVMe SSD (~10µs) ➔ HDD (~5ms)
+                The ranking is correct according to the study material.
               </p>
               <div className={styles.xpPill}>
                 <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>auto_awesome</span>

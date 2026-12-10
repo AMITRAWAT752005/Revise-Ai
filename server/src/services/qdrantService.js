@@ -96,6 +96,7 @@ export const checkCollectionExists = async (client = getClient()) => {
 export const createCollection = async (client = getClient()) => {
   try {
     if (await checkCollectionExists(client)) {
+      await ensurePayloadIndexes(client);
       return false;
     }
 
@@ -106,6 +107,7 @@ export const createCollection = async (client = getClient()) => {
       },
     });
 
+    await ensurePayloadIndexes(client);
     return true;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
@@ -113,10 +115,28 @@ export const createCollection = async (client = getClient()) => {
   }
 };
 
+export const ensurePayloadIndexes = async (client = getClient()) => {
+  const fields = ['userId', 'subjectId', 'unitId', 'topicId', 'materialId'];
+  for (const field of fields) {
+    try {
+      if (typeof client.createPayloadIndex === 'function') {
+        await client.createPayloadIndex(QDRANT_COLLECTION_NAME, {
+          field_name: field,
+          field_schema: 'keyword',
+          wait: false,
+        });
+      }
+    } catch {
+      // Ignore if index already exists or in test environment
+    }
+  }
+};
+
 export const initQdrant = async (client = getClient()) => {
   try {
     await client.getCollections();
     await createCollection(client);
+    await ensurePayloadIndexes(client);
     return client;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
@@ -142,7 +162,11 @@ export const retryQdrantOperation = async (operation, { maxRetries = 2, baseDela
   }
 
   const finalError = lastError instanceof Error ? lastError : new Error(String(lastError));
-  const wrappedError = new Error(`${context} failed after ${maxRetries + 1} attempts: ${finalError.message}`);
+  const detailedMsg = lastError?.data?.status?.error 
+    || lastError?.data?.error 
+    || (typeof lastError?.data === 'string' ? lastError.data : null)
+    || finalError.message;
+  const wrappedError = new Error(`${context} failed after ${maxRetries + 1} attempts: ${detailedMsg}`);
   wrappedError.cause = finalError;
   wrappedError.statusCode = 503;
   throw wrappedError;
@@ -227,7 +251,21 @@ export const searchVectors = async (queryVector, filter = {}, limit = 5, options
   };
 
   return retryQdrantOperation(async () => {
-    return await client.search(QDRANT_COLLECTION_NAME, request);
+    if (typeof client.search === 'function') {
+      return await client.search(QDRANT_COLLECTION_NAME, request);
+    }
+
+    if (typeof client.query === 'function') {
+      const response = await client.query(QDRANT_COLLECTION_NAME, {
+        query: queryVector,
+        filter: filter && Object.keys(filter).length > 0 ? filter : undefined,
+        limit,
+        with_payload: true,
+      });
+      return Array.isArray(response) ? response : (response?.points || []);
+    }
+
+    throw new Error('Qdrant client does not support search or query operations');
   }, { ...options, context: 'Qdrant vector search' });
 };
 

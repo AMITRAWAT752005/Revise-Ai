@@ -148,5 +148,6 @@ export const GenerationRequestSchema = z.object({
         'ShortAnswer'
       ])
     ).min(1, 'At least one content type must be requested'),
+    typeCounts: z.record(z.string(), z.number().int().min(0)).optional(),
   }),
 });

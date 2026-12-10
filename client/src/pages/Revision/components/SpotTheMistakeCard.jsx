@@ -1,23 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import styles from './SpotTheMistakeCard.module.css';
-
-const SENTENCE_TOKENS = [
-  { id: 't-1', text: 'TCP' },
-  { id: 't-2', text: 'is' },
-  { id: 't-3', text: 'a' },
-  { id: 't-4', text: 'connection-oriented' },
-  { id: 't-5', text: 'protocol' },
-  { id: 't-6', text: 'that' },
-  { id: 't-7', text: 'provides' },
-  { id: 't-8', text: 'unreliable,', isMistake: true, correction: 'reliable,' },
-  { id: 't-9', text: 'ordered,' },
-  { id: 't-10', text: 'and' },
-  { id: 't-11', text: 'error-checked' },
-  { id: 't-12', text: 'delivery' },
-  { id: 't-13', text: 'of' },
-  { id: 't-14', text: 'stream' },
-  { id: 't-15', text: 'data.' }
-];
 
 import { normalizeSpotMistakeData } from '../mockRevisionData';
 
@@ -30,29 +12,43 @@ export default function SpotTheMistakeCard({
   topic
 }) {
   const normalized = normalizeSpotMistakeData(data || {});
-  const activeSubject = subject || normalized.subject || "Computer Networks";
-  const activeTopic = topic || normalized.topic || "Reliable Transport Protocols";
-  const tokens = normalized.tokens || SENTENCE_TOKENS;
-  const explanation = normalized.explanation || "TCP is designed specifically to guarantee reliable, in-order packet delivery using acknowledgments (ACKs), sequence numbers, checksums, and retransmission timers.";
+  const activeSubject = subject || normalized.subject;
+  const activeTopic = topic || normalized.topic;
+  const tokens = normalized.tokens;
+  const explanation = normalized.explanation;
 
-  const [selectedTokenId, setSelectedTokenId] = useState(null);
   const [isFound, setIsFound] = useState(false);
   const [wrongClickId, setWrongClickId] = useState(null);
+  const [wrongMessage, setWrongMessage] = useState('');
+  const questionKey = data?._id || data?.questionText || normalized.statementWithMistake;
+
+  useEffect(() => {
+    setIsFound(false);
+    setWrongClickId(null);
+    setWrongMessage('');
+  }, [questionKey]);
 
   const handleTokenClick = (token) => {
     if (isFound) return;
 
     if (token.isMistake) {
-      setSelectedTokenId(token.id);
       setIsFound(true);
       if (onCorrect) onCorrect();
     } else {
       setWrongClickId(token.id);
+      setWrongMessage('That word is correct. Select the word or phrase that makes the statement factually incorrect.');
       setTimeout(() => {
         setWrongClickId(null);
+        setWrongMessage('');
       }, 700);
     }
   };
+
+  const hasMistakeTarget = tokens.some((token) => token.isMistake);
+
+  if (tokens.length === 0 || !normalized.mistake || !normalized.correction || !hasMistakeTarget) {
+    return <div className={styles.container}>This spot-the-mistake question has invalid answer data and cannot be displayed.</div>;
+  }
 
   return (
     <div className={styles.container}>
@@ -82,7 +78,7 @@ export default function SpotTheMistakeCard({
       <div className={styles.sentenceBoard}>
         <div className={styles.tokenContainer}>
           {tokens.map((token) => {
-            const isTarget = token.id === selectedTokenId && isFound;
+            const isTarget = token.isMistake && isFound;
             const isWrong = token.id === wrongClickId;
 
             return (
@@ -110,6 +106,7 @@ export default function SpotTheMistakeCard({
           })}
         </div>
       </div>
+      {wrongMessage && <p role="alert">{wrongMessage}</p>}
 
       {/* Feedback & AI Explanation when Found */}
       {isFound && (
@@ -140,7 +137,7 @@ export default function SpotTheMistakeCard({
               <h4>AI Explanation</h4>
             </div>
             <p className={styles.aiText}>
-              {explanation}
+              {explanation || 'The selected phrase is factually incorrect according to the study material.'}
             </p>
           </div>
 

@@ -1,13 +1,6 @@
 import React, { useState } from 'react';
 import styles from './WhatHappensNextCard.module.css';
 
-const DEFAULT_OPTIONS = [
-  { id: 'A', text: 'The database backup is paused indefinitely until sys_monitor completes.', isCorrect: false },
-  { id: 'B', text: 'sys_monitor priority is dynamically lowered; backup receives allocated time slices.', isCorrect: true },
-  { id: 'C', text: 'The OS immediately terminates the backup process to prevent an unrecoverable kernel panic.', isCorrect: false },
-  { id: 'D', text: 'Both processes run at locked static priority, causing immediate system deadlock.', isCorrect: false }
-];
-
 import { normalizeWhatHappensNextData } from '../mockRevisionData';
 
 export default function WhatHappensNextCard({ 
@@ -20,12 +13,12 @@ export default function WhatHappensNextCard({
   topic
 }) {
   const normalized = normalizeWhatHappensNextData(data || {});
-  const activeTitle = title || normalized.title || "Process Scheduling & Starvation Prevention";
-  const activeScenario = scenario || normalized.scenario || "A critical monitoring daemon (sys_monitor) begins consuming 95% of CPU cycles. Simultaneously, a user-initiated database snapshot starts, requesting high I/O priority. The scheduler operates on multi-level feedback queues with dynamic priority aging.";
-  const activeSubject = subject || normalized.subject || "Operating Systems";
-  const activeTopic = topic || normalized.topic || "CPU Scheduling & Concurrency";
-  const options = normalized.options || DEFAULT_OPTIONS;
-  const explanation = normalized.explanation || "Dynamic priority aging lowers CPU-bound processes to prevent starvation and ensure I/O tasks receive timely time slices.";
+  const activeTitle = title || normalized.title;
+  const activeScenario = scenario || normalized.scenario;
+  const activeSubject = subject || normalized.subject;
+  const activeTopic = topic || normalized.topic;
+  const options = normalized.options;
+  const explanation = normalized.explanation;
 
   const [selectedId, setSelectedId] = useState(null);
   const [isAnswered, setIsAnswered] = useState(false);
@@ -41,6 +34,10 @@ export default function WhatHappensNextCard({
 
   const selectedOption = options.find(o => o.id === selectedId);
   const isCorrect = selectedOption?.isCorrect;
+
+  if (!activeScenario || options.length === 0) {
+    return <div className={styles.container}>No scenario question is available for this session.</div>;
+  }
 
   return (
     <div className={styles.container}>
@@ -128,7 +125,7 @@ export default function WhatHappensNextCard({
               <div className={styles.bannerSubtext}>
                 {isCorrect 
                   ? explanation
-                  : "Modern operating systems use dynamic aging to downgrade compute-heavy tasks and ensure all processes make progress."}
+                  : (explanation || 'Review the study material and try the question again.')}
               </div>
             </div>
           </div>

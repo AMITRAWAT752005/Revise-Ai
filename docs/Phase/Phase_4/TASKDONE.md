@@ -3,9 +3,9 @@
 
 ## Phase Status
 
-⚪ **Planned**
+🟡 **In Progress — Phase 4E and Phase 4F completed**
 
-> Phase 4 is currently in the planning stage. Tasks will be checked off as development progresses.
+> Phase 4E content persistence and Phase 4F objective practice are complete. RAG-based subjective evaluation, performance tracking, spaced repetition, and gamification remain scheduled work.
 
 ---
 
@@ -225,25 +225,49 @@ Phase 4 implements the core learning and AI engine of ReviseAI. It involves proc
 
 # 6. Phase 4E — Question Bank & Flashcards
 
-- [ ] Create `Question` schema (MCQ, T/F, Short, Long, Fill-blank).
-- [ ] Create `Flashcard` schema.
-- [ ] Implement APIs to save generated questions and flashcards.
-- [ ] Implement APIs to retrieve the question bank and flashcards for a topic.
+- [x] Create `Question` schema (MCQ, T/F, Short, Long, Fill-blank).
+- [x] Create `Flashcard` schema.
+- [x] Implement authenticated APIs to save generated questions and flashcards.
+- [x] Implement authenticated APIs to retrieve the question bank and flashcards for a topic.
+
+Available endpoints:
+- `POST /api/questions` and `POST /api/questions/batch` (batch save uses a `questions` array)
+- `GET /api/questions`, `GET /api/questions/:questionId`, and `POST /api/questions/batch` (batch retrieval uses an `ids` body)
+- `POST /api/flashcards` and `POST /api/flashcards/batch` (batch save uses a `flashcards` array)
+- `GET /api/flashcards`, `GET /api/flashcards/:flashcardId`, and `POST /api/flashcards/batch` (batch retrieval uses an `ids` body)
 
 ---
 
 # 7. Phase 4F — Practice Engine
 
-- [ ] Create `PracticeSession` schema to track session state.
-- [ ] Implement API to start a practice session (filtering by subject/topic/difficulty).
-- [ ] Implement question randomization and selection logic.
-- [ ] Implement APIs to submit answers and complete a session.
+- [x] Create `PracticeSession` schema to track session state.
+- [x] Implement authenticated API to start a practice session (filtering by subject/topic/difficulty/type).
+- [x] Implement question randomization and selection logic.
+- [x] Implement authenticated APIs to retrieve, submit answers for, and complete a session.
+- [x] Enforce authenticated user ownership for every practice-session operation.
+- [x] Grade objective answers deterministically without requiring Gemini, Groq, or Ollama.
+- [x] Support scalar, True/False, matching, and sequence answer formats.
+- [x] Keep answer keys private while returning safe question data and post-submission explanations.
+- [x] Validate Phase 4F behavior with practice-session and authentication regression tests.
+- [x] Configure subject revision generation as a fixed 20-item batch: 2 MCQs, 2 fill-ins, 2 True/False, 2 one-word, 2 matching, 2 sequence, 2 mistake-spotting, 2 scenario questions, and 4 flashcards.
+
+Implemented endpoints:
+- `POST /api/practice-sessions`
+- `GET /api/practice-sessions/:sessionId`
+- `POST /api/practice-sessions/:sessionId/answers`
+- `POST /api/practice-sessions/:sessionId/complete`
+
+**Phase 4F verification (2026-11-07):**
+- `server/tests/practiceSession.test.js`: 3/3 tests passed.
+- Authentication regression tests: 14/14 tests passed.
+- Client production build completed successfully.
+- Subjective Short/Long answer evaluation remains Phase 4G scope.
 
 ---
 
 # 8. Phase 4G — Answer Evaluation
 
-- [ ] Implement objective answer evaluation (exact match for MCQ, T/F, Fill-blank).
+- [x] Implement objective answer evaluation (exact match for MCQ, T/F, Fill-blank, matching, and sequence).
 - [ ] Implement subjective answer evaluation using the LLM and RAG (Short/Long answers).
 - [ ] Ensure AI evaluation provides score, feedback, and missing points based *only* on source material.
 
@@ -598,7 +622,7 @@ Phase 4 implements the core learning and AI engine of ReviseAI. It involves proc
 - [x] Created `client/src/pages/Revision/mockRevisionData.js` providing rich mock data fixtures strictly matching all Phase 4 backend schemas.
 - [x] Implemented robust data normalizers (`normalizeMCQData`, `normalizeFillGapData`, `normalizeFlashcardData`, `normalizeMatchData`, `normalizeSequenceData`, `normalizeSpotMistakeData`, `normalizeWhatHappensNextData`) to guarantee full backward and forward compatibility.
 - [x] Updated Revision card components to consume normalized data from raw backend contract outputs, Mongoose models, or UI props seamlessly.
-- [x] Connected `Revision.jsx` to dynamically supply generated AI revision content or schema-compliant fallback fixtures across all revision modes.
+- [x] Connected `Revision.jsx` to supply subject-scoped practice-session questions across all supported revision modes; mock fixtures remain limited to standalone Stitch preview modes and are never used for an active real practice session.
 - [x] Validated production build (`npm run build`) and executed normalizer test suite with 100% passing results (8/8 tests passed).
 
 **Developer:** Anshul Gusain  
@@ -630,3 +654,236 @@ Phase 4 implements the core learning and AI engine of ReviseAI. It involves proc
 **Date:** 20 September 2026  
 **Time:** 09:15 PM IST  
 
+
+
+---
+
+### Amit Rawat — FIX-04: Wire AI Generation Output to MongoDB Persistence
+
+- [x] Traced the complete `POST /api/ai/generate` lifecycle: controller → `aiGenerationService.generateContent()` → validated AI output → (gap: no persistence call) → response.
+- [x] Created `server/src/services/generationPersistenceService.js` as the bridge between AI generation and MongoDB persistence:
+  - `resolveMaterialId({ userId, subjectId, unitId, topicId, materialId }, deps?)` — resolves the `StudyMaterial` to attribute generated content to. Validates caller-supplied `materialId` for ownership/hierarchy, or auto-resolves the most recent `completed` material for the hierarchy.
+  - `mapItemToPayload(item, meta)` — maps each AI contract item (MCQ, Flashcard, TrueFalse, etc.) to the persistence payload expected by `contentPersistenceService`. Handles all 10 types with correct field mappings (`question→questionText`, `answer→correctAnswer`, boolean→string for TrueFalse, `correction→correctAnswer` for SpotTheMistake, etc.). Sets `source: 'AI'`, `aiMetadata`, `tags`, and `status: 'active'`.
+  - `persistGeneratedItems(validatedItems, meta, deps?)` — iterates each validated AI output item, routes Flashcard items to `saveFlashcard` and all others to `saveQuestion`, aggregates outcomes (saved/duplicate/failed) with partial-success semantics (one item's failure does not abort the batch).
+- [x] Updated `aiController.js` to:
+  - Accept optional `materialId` from `req.body` or `req.body.context`.
+  - After successful AI generation, call `resolveMaterialId()` then `persistGeneratedItems()`.
+  - Wrap persistence in try/catch so persistence failures are reported in the response but do NOT cause the API to return 500 — generated content is still returned.
+  - Include `persistence` summary in the response (`{ saved, duplicates, failed, errors, savedIds }`).
+  - Gracefully handle the case where no completed StudyMaterial exists (sets `persistence.skipped: true` with a user-friendly reason).
+- [x] Preserved the existing API response contract: `{ success: true, data: { generatedContent, meta, persistence } }` — the `persistence` field is additive.
+- [x] Decided NO separate save endpoint is needed: persistence happens automatically after generation within the same `POST /api/ai/generate` request. A separate endpoint would be redundant since all content is already Zod-validated before persistence.
+- [x] Unvalidated AI output is never persisted — the Zod `AIGenerationResponseSchema` discriminated union validates every item before `mapItemToPayload` is called.
+- [x] Database validation errors and partial failures handled safely: each item is persisted independently, and failures are counted in the `persistence.failed` field with error details.
+- [x] Added 20 focused unit tests in `server/tests/generationPersistence.test.js` across 3 suites:
+  - **resolveMaterialId** (5 tests): ownership validation, hierarchy matching, auto-resolution, null fallback.
+  - **mapItemToPayload** (8 tests): field mapping for all 10 types, difficulty normalization, aiMetadata inclusion.
+  - **persistGeneratedItems** (7 tests): routing, duplicate counting, partial-success, thrown error handling, userId forwarding, savedIds tracking, all-10-types integration.
+- [x] Dependency injection pattern (`deps` parameter) used for testability — avoids ESM named export mocking limitations in Node's test runner.
+
+**Audit References:** A4, U1  
+**Task ID:** FIX-04  
+**Developer/Owner:** Amit Rawat  
+**Status:** Completed  
+**Files Created:**  
+- `server/src/services/generationPersistenceService.js`  
+- `server/tests/generationPersistence.test.js`  
+
+**Files Modified:**  
+- `server/src/controllers/aiController.js`  
+- `docs/Phase/Phase_4/TASKDONE.md`  
+- `docs/Phase/Phase_4/TIMELINE.md`  
+
+**Testing Performed:**  
+- FIX-04 suite: `node --test server/tests/generationPersistence.test.js`  
+  Result: **20/20 pass** (0 failed).  
+- Full regression (8 test files): `node --test server/tests/aiGenerationContract.test.js server/tests/promptTemplates.test.js server/tests/aiGenerationService.test.js server/tests/content_validation_persistence.test.js server/tests/vectorMetadataService.test.js server/tests/chunkEmbeddingPipeline.test.js server/tests/qdrantService.test.js server/tests/generationPersistence.test.js`  
+  Result: **54/54 pass** (0 failed, 0 cancelled, 0 skipped).  
+- **Database verification: BLOCKED** — no live MongoDB instance available in the sandboxed test environment. Instructions for manual verification are documented in the test file footer.  
+**Date & Time:** 2026-10-30 22:20 IST  
+**Remaining Issues:**  
+- Live MongoDB end-to-end verification requires a running server with authenticated user, uploaded+processed PDF, and a completed StudyMaterial in the hierarchy. This is testable manually using the instructions in `generationPersistence.test.js`.  
+- `GET /api/questions` and `GET /api/flashcards` retrieval APIs are not yet implemented (separate task scope).
+
+
+---
+
+### Amit Rawat — FIX-05: Connect & Scope Duplicate Prevention in Live Generation Pipeline
+
+- [x] Inspected existing duplicate detection in `contentPersistenceService.js`: previously queried `{ userId, materialId, questionText }`, which missed academic hierarchy scoping (across materials within the same topic or unit) and lacked clear reporting on skipped duplicates.
+- [x] Implemented `buildDuplicateFilter(data, textKey, normalizedText)`:
+  - Scoped strictly to authenticated `userId` (user data isolation).
+  - Scoped to `subjectId` (when present).
+  - Scoped to academic hierarchy: when `topicId` is provided, matches either the same `topicId` OR `materialId` within the subject via `$or`. When `unitId` is provided without `topicId`, matches either `unitId` OR `materialId`. When neither is provided, matches `materialId`.
+  - Normalized text with regex escaping: case-insensitive exact string match (`^...$`) with `escapeRegex` protecting regex metacharacters.
+- [x] Connected duplicate detection to `saveQuestion` and `saveFlashcard`:
+  - Queries `Question.findOne(duplicateFilter)` / `Flashcard.findOne(duplicateFilter)`.
+  - When duplicate exists: returns `createSuccessResponse(existing, true)` without invoking `create()`.
+  - Preserves existing document records, `status` (`'active'`, `'archived'`, etc.), tags, and metadata completely untouched without overwriting.
+  - Safe concurrent insertion handling: catches MongoDB E11000 duplicate key error and recovers by re-fetching the existing document as a duplicate response instead of throwing a 500 server error.
+- [x] Connected duplicate detection to `persistGeneratedItems` in `generationPersistenceService.js`:
+  - Sequential processing within batch prevents in-batch duplicate insertion.
+  - Returns clear, granular breakdown: `saved`, `duplicates`, `skipped`, `savedIds`, `duplicateIds`, `skippedIds`, `savedItems`, `skippedItems`.
+  - `duplicateIds` / `skippedIds` captures the MongoDB `_id`s of already-existing content.
+  - `skippedItems` details item text, type, existingId, and reason (`'duplicate'`).
+- [x] Updated `aiController.js` to ensure uniform shape in `data.persistence` summary across all paths.
+- [x] Added dedicated test suite `server/tests/duplicateDetection.test.js` with 13 comprehensive tests:
+  - **buildDuplicateFilter logic** (3 tests): basic scoping, hierarchy scoping with `$or`, regex escaping.
+  - **saveQuestion duplicate prevention** (5 tests): repeated question skipped, case-insensitivity & trimming, new question saved, user isolation, concurrent E11000 race recovery.
+  - **saveFlashcard duplicate prevention** (2 tests): duplicate skipped, new flashcard saved.
+  - **persistGeneratedItems repeated batch reporting** (3 tests): mixed new & duplicate reporting, completely duplicate batch (0 saved, all skipped), in-batch identical question handling.
+
+**Audit Reference:** A5  
+**Task ID:** FIX-05  
+**Developer/Owner:** Amit Rawat  
+**Status:** Completed  
+**Files Created:**  
+- `server/tests/duplicateDetection.test.js`  
+
+**Files Modified:**  
+- `server/src/services/contentPersistenceService.js`  
+- `server/src/services/generationPersistenceService.js`  
+- `server/src/controllers/aiController.js`  
+- `docs/Phase/Phase_4/TASKDONE.md`  
+- `docs/Phase/Phase_4/TIMELINE.md`  
+
+**Testing Performed:**  
+- FIX-05 suite: `node --test server/tests/duplicateDetection.test.js`  
+  Result: **13/13 pass** (0 failed).  
+- Persistence regression: `node --test server/tests/generationPersistence.test.js server/tests/content_validation_persistence.test.js`  
+  Result: **35/35 pass** (0 failed).  
+- Full Phase 4 regression (10 test suites across 9 files): `node --test server/tests/aiGenerationContract.test.js server/tests/promptTemplates.test.js server/tests/aiGenerationService.test.js server/tests/content_validation_persistence.test.js server/tests/vectorMetadataService.test.js server/tests/chunkEmbeddingPipeline.test.js server/tests/qdrantService.test.js server/tests/generationPersistence.test.js server/tests/duplicateDetection.test.js`  
+  Result: **67/67 pass** (0 failed, 0 cancelled, 0 skipped).  
+**Date & Time:** 2026-10-31 07:12 IST  
+**Unresolved Limitations:**  
+- Duplicate detection is exact text match (case-insensitive and trimmed). Semantic near-duplicates (e.g., questions with identical meaning but phrased slightly differently by the LLM) are not detected as duplicates unless they share the same normalized text.  
+- Live MongoDB end-to-end verification remains blocked by the local sandboxed test environment without live database access.
+
+
+---
+
+### Anukool Negi — FIX-06: Protected Question & Flashcard Retrieval APIs
+
+- [x] Designed and implemented protected REST retrieval endpoints for saved questions and flashcards:
+  - `GET /api/questions` — Paginated list of questions with filtering by `subjectId`, `unitId`, `topicId`, `materialId`, `type`, `difficulty`, `status`, and `search`.
+  - `GET /api/questions/subject/:subjectId` — Convenience route filtering questions by subject ID.
+  - `GET /api/questions/:questionId` — Single question retrieval by ID.
+  - `GET /api/flashcards` — Paginated list of flashcards with filtering by `subjectId`, `unitId`, `topicId`, `materialId`, `difficulty`, `status`, and `search`.
+  - `GET /api/flashcards/subject/:subjectId` — Convenience route filtering flashcards by subject ID.
+  - `GET /api/flashcards/:flashcardId` — Single flashcard retrieval by ID.
+- [x] Implemented `server/src/services/contentRetrievalService.js`:
+  - `getQuestions(userId, queryOptions)` — Validates `userId` and input filter formats; validates hierarchy ownership via `validateHierarchyOwnership` when `subjectId` is provided; applies strict `userId` filtering; pagination (`page`, `limit`, `totalPages`, `hasMore`); sorting (`newest`/`oldest`).
+  - `getQuestionById(userId, questionId)` — Scoped strictly to `userId`; returns HTTP 400 for malformed IDs, HTTP 403 for cross-user unauthorized access, and HTTP 404 for non-existent questions.
+  - `getFlashcards(userId, queryOptions)` — Scoped strictly to `userId`; supports hierarchy, difficulty, status, and front/back text search with pagination.
+  - `getFlashcardById(userId, flashcardId)` — Scoped strictly to `userId`; distinguishes 403 from 404.
+- [x] Implemented controllers:
+  - `server/src/controllers/questionController.js` (`getQuestionsController`, `getQuestionByIdController`)
+  - `server/src/controllers/flashcardController.js` (`getFlashcardsController`, `getFlashcardByIdController`)
+- [x] Implemented Express routes and mounted them in `server/src/app.js`:
+  - `server/src/routes/questionRoutes.js` mounted at `/api/questions` (protected by `authenticateToken`).
+  - `server/src/routes/flashcardRoutes.js` mounted at `/api/flashcards` (protected by `authenticateToken`).
+- [x] Enforced strict user data isolation on every query: queries are anchored on `userId: req.userId`, preventing any cross-user data leakage.
+- [x] Preserved full type-specific fields (`options`, `pairs`, `orderedItems`, `statementWithMistake`, `scenario`, `idealAnswer`, etc.) and academic references (`subjectId`, `unitId`, `topicId`, `materialId`, `sourceChunks`).
+- [x] Created `server/tests/contentRetrieval.test.js` with 19 tests across 4 suites:
+  - **Question Retrieval Service** (6 tests): filtering by subject/type/difficulty/status, empty results, 400 invalid IDs, 400 invalid types, 403 unauthorized subject access.
+  - **Single Question Retrieval** (4 tests): success, 404 not found, 403 cross-user access, 400 malformed ID.
+  - **Flashcard Retrieval Service** (4 tests): list filtering, single item success, 403 unauthorized access, 404 not found.
+  - **Question and Flashcard Controllers** (5 tests): 200 response with pagination, 401 unauthenticated, single-item 200 responses.
+
+**Audit References:** U3, U4  
+**Task ID:** FIX-06  
+**Developer/Owner:** Anukool Negi  
+**Status:** Completed  
+**Files Created:**  
+- `server/src/services/contentRetrievalService.js`  
+- `server/src/controllers/questionController.js`  
+- `server/src/controllers/flashcardController.js`  
+- `server/src/routes/questionRoutes.js`  
+- `server/src/routes/flashcardRoutes.js`  
+- `server/tests/contentRetrieval.test.js`  
+
+**Files Modified:**  
+- `server/src/app.js`  
+- `docs/Phase/Phase_4/TASKDONE.md`  
+- `docs/Phase/Phase_4/TIMELINE.md`  
+
+**Testing Performed:**  
+- FIX-06 suite: `node --test server/tests/contentRetrieval.test.js`  
+  Result: **19/19 pass** (0 failed).  
+- Full Phase 4 regression (14 test suites across 10 files): `node --test server/tests/aiGenerationContract.test.js server/tests/promptTemplates.test.js server/tests/aiGenerationService.test.js server/tests/content_validation_persistence.test.js server/tests/vectorMetadataService.test.js server/tests/chunkEmbeddingPipeline.test.js server/tests/qdrantService.test.js server/tests/generationPersistence.test.js server/tests/duplicateDetection.test.js server/tests/contentRetrieval.test.js`  
+  Result: **86/86 pass** (0 failed, 0 cancelled, 0 skipped).  
+**Date & Time:** 2026-10-31 07:23 IST  
+**API Contracts Documented:**  
+- `GET /api/questions` -> `{ success: true, questions: [...], pagination: { total, page, limit, totalPages, hasMore } }`  
+- `GET /api/questions/:questionId` -> `{ success: true, question: { ... } }`  
+- `GET /api/flashcards` -> `{ success: true, flashcards: [...], pagination: { total, page, limit, totalPages, hasMore } }`  
+- `GET /api/flashcards/:flashcardId` -> `{ success: true, flashcard: { ... } }`  
+
+
+---
+
+### Anukool Negi — FIX-07: Advanced Filtering, Safe Pagination & Batch Retrieval
+
+- [x] Implemented advanced filtering across question and flashcard retrieval services:
+  - Supported filters: `subjectId`, `unitId`, `topicId`, `materialId`, `type` (for questions), `difficulty`, `status`, and `search`.
+  - Enforced strict hierarchy dependencies: `topicId` requires `unitId`, and `unitId` requires `subjectId`.
+  - Supported content status filtering: `active` (default), `archived`, `failed`, and `all` (retrieves both active and archived content).
+- [x] Implemented safe pagination and stable ordering:
+  - Validated `page` (positive integer >= 1) and bounded `limit` (1 <= limit <= 100, default 20).
+  - Applied stable deterministic sort ordering appending `_id` as tiebreaker (`newest`: `{ createdAt: -1, _id: -1 }`, `oldest`: `{ createdAt: 1, _id: 1 }`, `difficulty`: `{ difficulty: 1, createdAt: -1, _id: -1 }`).
+  - Handled pagination edge conditions cleanly (first page, last page, and page requested beyond total count returning empty array with `hasMore: false`).
+- [x] Implemented batch retrieval capabilities:
+  - Supported comma-separated and array-formatted `ids` in query parameters (`GET /api/questions?ids=id1,id2` / `GET /api/flashcards?ids=id1,id2`).
+  - Implemented dedicated batch POST endpoints (`POST /api/questions/batch` and `POST /api/flashcards/batch`) accepting `{ ids: [...] }` to prevent URL length restrictions on large item sets.
+  - Enforced batch size limits (max 100 IDs per request) and validated 24-character hexadecimal ObjectId format for every ID in batch.
+- [x] Enforced immutable user ownership security:
+  - `userId` is strictly anchored to the authenticated session (`req.userId`).
+  - Any spoofed `userId` passed in `queryOptions` or query params is stripped and overridden by the authenticated user ID.
+- [x] Added rigorous input validation rejecting invalid query parameters with HTTP 400 Bad Request:
+  - Malformed ObjectIds (`subjectId`, `unitId`, `topicId`, `materialId`, `ids`).
+  - Invalid types, difficulties, status enums, sort modes.
+  - Invalid pagination parameters (`page < 1`, `limit < 1`, `limit > 100`, non-numeric values).
+- [x] Expanded test suite `server/tests/contentRetrieval.test.js` to 36 tests across 6 test suites:
+  - **Combined Filters** (6 tests): multi-filter combinations, hierarchy dependencies, status filtering (`all`), invalid status rejection (400), user override prevention.
+  - **Pagination Boundaries & Stable Ordering** (7 tests): first page boundary, last page boundary, page beyond total, invalid page (400), invalid limit (400), stable sorting options, invalid sort (400).
+  - **Batch Retrieval** (6 tests): comma-separated string IDs, array IDs, invalid ObjectId in batch (400), exceeding max 100 IDs limit (400), question batch controller, flashcard batch controller.
+  - **Service & Controller Regression** (17 tests): ownership verification, single-item retrieval, 401/403/404 handling.
+
+**Audit References:** U5, U6, U7  
+**Task ID:** FIX-07  
+**Developer/Owner:** Anukool Negi  
+**Status:** Completed  
+**Supported Query Parameters:**  
+- `page`: Positive integer (default: 1)  
+- `limit`: Integer between 1 and 100 (default: 20)  
+- `sort`: Enum `newest`, `oldest`, `difficulty` (default: `newest`)  
+- `subjectId`: Valid 24-char ObjectId  
+- `unitId`: Valid 24-char ObjectId (requires `subjectId`)  
+- `topicId`: Valid 24-char ObjectId (requires `unitId`)  
+- `materialId`: Valid 24-char ObjectId  
+- `type`: Enum (questions only: `multiple_choice`, `true_false`, `fill_in_the_blank`, `spot_the_mistake`, `match_the_following`, `order_the_steps`, `short_answer`, `conceptual_scenario`, `categorize_terms`, `assertion_reasoning`, `mcq`, `flashcard`)  
+- `difficulty`: Enum `easy`, `medium`, `hard`  
+- `status`: Enum `active`, `archived`, `failed`, `all` (default: `active`)  
+- `search`: String for case-insensitive regex search  
+- `ids`: Array or comma-separated list of ObjectIds (max 100)  
+
+**Batch API Endpoints:**  
+- `POST /api/questions/batch` -> `{ ids: string[] }` -> `{ success: true, count: number, questions: [...] }`  
+- `POST /api/flashcards/batch` -> `{ ids: string[] }` -> `{ success: true, count: number, flashcards: [...] }`  
+
+**Files Modified:**  
+- `server/src/services/contentRetrievalService.js`  
+- `server/src/controllers/questionController.js`  
+- `server/src/controllers/flashcardController.js`  
+- `server/src/routes/questionRoutes.js`  
+- `server/src/routes/flashcardRoutes.js`  
+- `server/tests/contentRetrieval.test.js`  
+- `docs/Phase/Phase_4/TASKDONE.md`  
+- `docs/Phase/Phase_4/TIMELINE.md`  
+
+**Testing Performed:**  
+- FIX-07 suite: `node --test server/tests/contentRetrieval.test.js`  
+  Result: **36/36 pass** (0 failed).  
+- Full Phase 4 regression (16 test suites across 10 files): `node --test server/tests/aiGenerationContract.test.js server/tests/promptTemplates.test.js server/tests/aiGenerationService.test.js server/tests/content_validation_persistence.test.js server/tests/vectorMetadataService.test.js server/tests/chunkEmbeddingPipeline.test.js server/tests/qdrantService.test.js server/tests/generationPersistence.test.js server/tests/duplicateDetection.test.js server/tests/contentRetrieval.test.js`  
+  Result: **103/103 pass** (0 failed, 0 cancelled, 0 skipped).  
+**Date & Time:** 2026-11-01 21:04 IST  

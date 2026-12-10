@@ -1,21 +1,12 @@
 import React, { useState } from 'react';
 import styles from './FillTheGapCard.module.css';
 
-const defaultData = {
-  topic: 'Database Fundamentals',
-  progress: 65,
-  prefix: 'Normalization helps reduce',
-  suffix: 'in a database.',
-  correctAnswer: 'redundancy',
-  explanation: 'Normalization minimizes redundant data and ensures data integrity.',
-  options: ['latency', 'redundancy', 'security', 'complexity']
-};
-
 import { normalizeFillGapData } from '../mockRevisionData';
 
-const FillTheGapCard = ({ data, onContinue, onBack }) => {
+const FillTheGapCard = ({ data = {}, onContinue, onBack }) => {
   const normalizedData = normalizeFillGapData(data);
   const [selectedWord, setSelectedWord] = useState(null);
+  const [typedAnswer, setTypedAnswer] = useState('');
   const [showHint, setShowHint] = useState(false);
   const [evaluated, setEvaluated] = useState(false);
 
@@ -25,10 +16,14 @@ const FillTheGapCard = ({ data, onContinue, onBack }) => {
     setEvaluated(true);
   };
 
-  const isCorrect = selectedWord === normalizedData.correctAnswer;
+  const answer = selectedWord || typedAnswer.trim();
+  const isCorrect = normalizedData.correctAnswer
+    ? answer.toLowerCase() === normalizedData.correctAnswer.toLowerCase()
+    : null;
 
   const handleReset = () => {
     setSelectedWord(null);
+    setTypedAnswer('');
     setEvaluated(false);
   };
 
@@ -83,7 +78,7 @@ const FillTheGapCard = ({ data, onContinue, onBack }) => {
         {/* Sentence with Gap */}
         <div className={styles.sentenceWrapper}>
           <h2 className={styles.sentenceText}>
-            {normalizedData.prefix}{' '}
+            {normalizedData.prefix || normalizedData.statement}{' '}
             <span
               className={`${styles.gapTarget} ${
                 selectedWord
@@ -93,13 +88,14 @@ const FillTheGapCard = ({ data, onContinue, onBack }) => {
                   : ''
               }`}
             >
-              {selectedWord || '__________'}
+              {answer || '__________'}
             </span>{' '}
             {normalizedData.suffix}
           </h2>
         </div>
 
         {/* Answer Options Grid */}
+        {normalizedData.options.length > 0 ? (
         <div className={styles.optionsGrid}>
           {normalizedData.options.map((opt) => {
             const isSelected = selectedWord === opt;
@@ -129,6 +125,35 @@ const FillTheGapCard = ({ data, onContinue, onBack }) => {
             );
           })}
         </div>
+        ) : (
+          <input
+            type="text"
+            value={typedAnswer}
+            onChange={(event) => {
+              setTypedAnswer(event.target.value);
+              setEvaluated(false);
+            }}
+            placeholder="Type the missing answer"
+            aria-label="Fill in the blank answer"
+            className={styles.answerInput}
+            disabled={evaluated}
+          />
+        )}
+
+        {!evaluated && normalizedData.options.length === 0 && answer && (
+          <div className={styles.actionFooter}>
+            <button
+              type="button"
+              className={styles.continueBtn}
+              onClick={() => setEvaluated(true)}
+            >
+              <span>Submit Answer</span>
+              <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>
+                arrow_forward
+              </span>
+            </button>
+          </div>
+        )}
 
         {/* Feedback Area */}
         {evaluated && (
@@ -144,9 +169,9 @@ const FillTheGapCard = ({ data, onContinue, onBack }) => {
             </span>
             <div className={styles.feedbackContent}>
               <p className={styles.feedbackTitle}>
-                {isCorrect
+                {isCorrect === true
                   ? 'Excellent!'
-                  : 'Not quite! The primary goal is reducing duplicate data.'}
+                  : isCorrect === false ? 'Not quite!' : 'Answer submitted'}
               </p>
               <p className={styles.feedbackExplanation}>{normalizedData.explanation}</p>
             </div>
@@ -171,7 +196,7 @@ const FillTheGapCard = ({ data, onContinue, onBack }) => {
             <button
               type="button"
               className={styles.continueBtn}
-              onClick={() => onContinue && onContinue(isCorrect)}
+              onClick={() => onContinue && onContinue(answer)}
             >
               <span>Continue</span>
               <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>

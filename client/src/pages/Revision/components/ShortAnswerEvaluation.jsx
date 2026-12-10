@@ -1,57 +1,33 @@
 import React from 'react';
 import styles from './ShortAnswerEvaluation.module.css';
 
-const defaultEvaluation = {
-  questionIndex: 4,
-  totalQuestions: 10,
-  question: 'Explain the concept of Neuroplasticity in simple terms.',
-  userAnswer:
-    'Neuroplasticity is when the brain changes its structure. Like if you learn something new, the neurons connect differently.',
-  score: 8,
-  maxScore: 10,
-  xpEarned: 20,
-  headline: 'Solid Understanding!',
-  summary:
-    "You've grasped the core concept perfectly, but could expand on a few details for full marks.",
-  criteria: [
-    {
-      title: 'Core Concept Reliability',
-      description: 'Accurately identified structural changes in the brain.',
-      passed: true
-    },
-    {
-      title: 'Practical Connection',
-      description: 'Successfully linked learning to neural pathway adaptation.',
-      passed: true
-    }
-  ],
-  quickTip:
-    'To secure a 10/10, try mentioning that neuroplasticity occurs not just during learning, but also during recovery from brain injury or adapting to new environments.'
-};
-
 const ShortAnswerEvaluation = ({
-  data = defaultEvaluation,
+  data = {},
   onNext,
   onReport,
   onBack
 }) => {
   const activeData = {
-    questionIndex: data?.questionIndex || 4,
-    totalQuestions: data?.totalQuestions || 10,
-    question: data?.question || 'What is the primary difference between TCP and UDP?',
-    userAnswer: data?.userAnswer || 'TCP is connection-oriented while UDP is connectionless.',
-    score: typeof data?.score === 'number' ? data.score : 8,
-    maxScore: typeof data?.maxScore === 'number' ? data.maxScore : 10,
-    xpEarned: typeof data?.xpEarned === 'number' ? data.xpEarned : 20,
-    headline: data?.headline || 'Solid Understanding!',
-    summary: data?.summary || "You've grasped the core concept perfectly.",
-    criteria: Array.isArray(data?.criteria) && data.criteria.length > 0 
-      ? data.criteria 
-      : defaultEvaluation.criteria,
-    quickTip: data?.quickTip || 'Remember to emphasize connection overhead in future responses.'
+    questionIndex: data?.questionIndex || 0,
+    totalQuestions: data?.totalQuestions || 0,
+    question: data?.question || '',
+    userAnswer: data?.userAnswer || '',
+    score: typeof data?.score === 'number' ? data.score : 0,
+    maxScore: typeof data?.maxScore === 'number' ? data.maxScore : 0,
+    xpEarned: typeof data?.xpEarned === 'number' ? data.xpEarned : 0,
+    headline: data?.headline || '',
+    summary: data?.summary || '',
+    criteria: Array.isArray(data?.criteria) ? data.criteria : [],
+    quickTip: data?.quickTip || ''
   };
 
-  const scorePercent = Math.round(((activeData.score) / (activeData.maxScore)) * 100);
+  if (!activeData.question) {
+    return <div className={styles.container}>No evaluation data is available for this session.</div>;
+  }
+
+  const scorePercent = activeData.maxScore > 0
+    ? Math.round((activeData.score / activeData.maxScore) * 100)
+    : 0;
   // Calculate SVG stroke dash offset
   const dashArray = `${scorePercent}, 100`;
 

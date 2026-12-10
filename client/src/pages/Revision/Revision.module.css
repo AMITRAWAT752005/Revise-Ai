@@ -236,6 +236,17 @@
   margin-bottom: 28px;
 }
 
+.modalError {
+  color: #b42318;
+  background: #fef3f2;
+  border: 1px solid #fecdca;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 1.4;
+  margin: -12px 0 20px;
+  padding: 10px 12px;
+}
+
 .actionGroup {
   display: flex;
   flex-direction: column;

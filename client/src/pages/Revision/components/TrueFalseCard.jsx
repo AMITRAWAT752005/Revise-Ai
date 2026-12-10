@@ -11,17 +11,17 @@ export default function TrueFalseCard({
   subject,
   topic
 }) {
-  const activeStatement = data?.statement || statement || "HTTP/3 uses UDP as its underlying transport layer protocol instead of TCP (using the QUIC protocol).";
+  const activeStatement = data?.statement || statement || '';
   const activeCorrectAnswer = typeof data?.answer === 'boolean' 
     ? data.answer 
     : typeof data?.correctAnswer === 'boolean' 
       ? data.correctAnswer 
       : typeof correctAnswer === 'boolean' 
         ? correctAnswer 
-        : true;
-  const activeRationale = data?.explanation || data?.rationale || rationale || "HTTP/3 replaces TCP with QUIC, an application-level transport protocol built over UDP to eliminate head-of-line blocking and speed up handshakes.";
-  const activeSubject = data?.subject || subject || "Computer Networks";
-  const activeTopic = data?.topic || topic || "Application & Transport Protocols";
+        : null;
+  const activeRationale = data?.explanation || data?.rationale || rationale || '';
+  const activeSubject = data?.subject || subject || '';
+  const activeTopic = data?.topic || topic || '';
 
   const [selectedAnswer, setSelectedAnswer] = useState(null);
   const [isAnswered, setIsAnswered] = useState(false);
@@ -49,7 +49,11 @@ export default function TrueFalseCard({
             </span>
             True / False
           </span>
-          <span className={styles.topicText}>{activeSubject} • {activeTopic}</span>
+          {(activeSubject || activeTopic) && (
+            <span className={styles.topicText}>
+              {[activeSubject, activeTopic].filter(Boolean).join(' • ')}
+            </span>
+          )}
         </div>
         <div className={styles.sparkleBadge}>
           <span className="material-symbols-outlined" style={{ fontSize: '15px' }}>auto_awesome</span>
@@ -67,12 +71,12 @@ export default function TrueFalseCard({
         ${styles.statementCard} 
         ${isAnswered && isCorrect ? styles.correctCardBorder : ''}
         ${isAnswered && !isCorrect ? styles.wrongCardBorder : ''}
-      `}>
+      `}
+      >
         <div className={styles.sparkleAccent} />
         <p className={styles.statementText}>"{activeStatement}"</p>
       </div>
 
-      {/* Action Buttons: False vs True */}
       <div className={styles.choiceGrid}>
         <button
           type="button"
@@ -122,9 +126,9 @@ export default function TrueFalseCard({
               <div className={styles.bannerHeadline}>
                 {isCorrect ? "CORRECT! +10 XP" : "INCORRECT"}
               </div>
-              <div className={styles.bannerSubtext}>
-                {activeRationale}
-              </div>
+              {activeRationale && (
+                <div className={styles.bannerSubtext}>{activeRationale}</div>
+              )}
             </div>
           </div>
 

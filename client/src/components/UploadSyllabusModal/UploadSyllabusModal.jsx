@@ -12,6 +12,7 @@ import styles from './UploadSyllabusModal.module.css';
 const UploadSyllabusModal = ({ isOpen, onClose, onUploadComplete, initialSubjectId = '' }) => {
   const navigate = useNavigate();
   const fileInputRef = useRef(null);
+  const analysisTimersRef = useRef([]);
 
   // States: 'select' | 'analyzing' | 'success' | 'error'
   const [modalState, setModalState] = useState('select');
@@ -102,8 +103,6 @@ const UploadSyllabusModal = ({ isOpen, onClose, onUploadComplete, initialSubject
     const i = Math.floor(Math.log(bytes) / Math.log(k));
     return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
   };
-
-  const analysisTimersRef = useRef([]);
 
   // Start AI analysis simulation / backend trigger
   const handleStartAnalysis = () => {

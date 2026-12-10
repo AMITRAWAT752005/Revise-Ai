@@ -1,13 +1,6 @@
 import React, { useState } from 'react';
 import styles from './MatchItCard.module.css';
 
-const DEFAULT_PAIRS = [
-  { id: '1', concept: 'TCP', definition: 'Connection-oriented, guaranteed byte-stream delivery with congestion control' },
-  { id: '2', concept: 'UDP', definition: 'Connectionless, lightweight datagram protocol with minimal latency' },
-  { id: '3', concept: 'DNS', definition: 'Hierarchical naming system resolving domain names to IP addresses' },
-  { id: '4', concept: 'BGP', definition: 'Exterior gateway routing protocol managing paths across autonomous systems' }
-];
-
 import { normalizeMatchData } from '../mockRevisionData';
 
 export default function MatchItCard({ 
@@ -19,8 +12,8 @@ export default function MatchItCard({
   topic
 }) {
   const normalized = normalizeMatchData(data || {});
-  const activeSubject = subject || normalized.subject || "Computer Networks";
-  const activeTopic = topic || normalized.topic || "Transport & Routing Protocols";
+  const activeSubject = subject || normalized.subject;
+  const activeTopic = topic || normalized.topic;
   const pairs = normalized.pairs;
 
   const [selectedConcept, setSelectedConcept] = useState(null);
@@ -73,6 +66,10 @@ export default function MatchItCard({
 
   const matchedCount = Object.keys(matches).length;
   const totalCount = pairs.length;
+
+  if (pairs.length === 0) {
+    return <div className={styles.container}>No matching question is available for this session.</div>;
+  }
 
   return (
     <div className={styles.container}>

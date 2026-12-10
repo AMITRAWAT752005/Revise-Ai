@@ -1,11 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import styles from './PutInOrderCard.module.css';
-
-const INITIAL_STEPS = [
-  { id: 'step-2', label: 'SYN-ACK', title: 'Server responds with SYN-ACK', desc: 'Server allocates buffers and acknowledges client request while proposing initial server sequence number', correctPos: 1 },
-  { id: 'step-1', label: 'SYN', title: 'Client sends SYN packet', desc: 'Client initiates connection by sending a synchronize packet with random initial sequence number', correctPos: 0 },
-  { id: 'step-3', label: 'ACK', title: 'Client returns ACK packet', desc: 'Client acknowledges server synchronization; connection transitions to ESTABLISHED state', correctPos: 2 }
-];
 
 import { normalizeSequenceData } from '../mockRevisionData';
 
@@ -19,15 +13,29 @@ export default function PutInOrderCard({
   topic
 }) {
   const normalized = normalizeSequenceData(data || {});
-  const activeTitle = title || normalized.title || "TCP 3-Way Handshake";
-  const activeInstruction = instruction || normalized.instruction || "Arrange the packets in the correct chronological sequence to establish a connection.";
-  const activeSubject = subject || normalized.subject || "Computer Networks";
-  const activeTopic = topic || normalized.topic || "Transport Layer";
-  const initialItems = normalized.items || INITIAL_STEPS;
+  const activeTitle = title || normalized.title;
+  const activeInstruction = instruction || normalized.instruction;
+  const activeSubject = subject || normalized.subject;
+  const activeTopic = topic || normalized.topic;
+  const questionKey = data?._id || data?.questionText || normalized.title;
+  const createInitialItems = () => {
+    const source = normalized.items || [];
+    const shuffled = [...source].sort(() => Math.random() - 0.5);
+    return shuffled;
+  };
+  const [initialItems, setInitialItems] = useState(createInitialItems);
 
   const [items, setItems] = useState(initialItems);
   const [isChecked, setIsChecked] = useState(false);
   const [isCorrect, setIsCorrect] = useState(false);
+
+  useEffect(() => {
+    const nextItems = createInitialItems();
+    setInitialItems(nextItems);
+    setItems(nextItems);
+    setIsChecked(false);
+    setIsCorrect(false);
+  }, [questionKey]);
 
   const moveItem = (index, direction) => {
     const targetIndex = index + direction;
@@ -54,6 +62,10 @@ export default function PutInOrderCard({
     setIsChecked(false);
     setIsCorrect(false);
   };
+
+  if (normalized.items.length === 0) {
+    return <div className={styles.container}>No sequence question is available for this session.</div>;
+  }
 
   return (
     <div className={styles.container}>
@@ -146,7 +158,7 @@ export default function PutInOrderCard({
             </div>
             <div>
               <div className={styles.successTitle}>PERFECT SEQUENCE!</div>
-              <div className={styles.successSubtitle}>SYN ➔ SYN-ACK ➔ ACK established successfully. +15 XP</div>
+              <div className={styles.successSubtitle}>The sequence is correct. +15 XP</div>
             </div>
           </div>
           <button 

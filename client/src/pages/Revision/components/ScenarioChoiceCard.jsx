@@ -11,11 +11,12 @@ export default function ScenarioChoiceCard({
   subject,
   topic
 }) {
-  const activeScenario = data?.scenario || scenario || "Reliable and ordered data delivery with congestion control";
-  const activeCorrectOption = data?.correctOption || correctOption || "A";
-  const activeRationale = data?.rationale || data?.explanation || rationale || "TCP is a connection-oriented protocol that guarantees delivery and packet ordering, making it the right choice for scenarios where missing data is intolerable.";
-  const activeSubject = data?.subject || subject || "Computer Networks";
-  const activeTopic = data?.topic || topic || "Protocol Selection Dilemma";
+  const activeScenario = data?.scenario || scenario || data?.questionText || '';
+  const activeCorrectOption = data?.correctOption || correctOption || '';
+  const activeRationale = data?.rationale || data?.explanation || rationale || '';
+  const activeSubject = data?.subject || subject || '';
+  const activeTopic = data?.topic || topic || '';
+  const options = Array.isArray(data?.options) ? data.options : [];
 
   const [selectedChoice, setSelectedChoice] = useState(null);
   const [isSubmitted, setIsSubmitted] = useState(false);
@@ -30,6 +31,10 @@ export default function ScenarioChoiceCard({
   };
 
   const isCorrect = selectedChoice === activeCorrectOption;
+
+  if (!activeScenario || !activeCorrectOption || options.length === 0) {
+    return <div className={styles.container}>No scenario choice question is available for this session.</div>;
+  }
 
   return (
     <div className={styles.container}>
@@ -58,57 +63,31 @@ export default function ScenarioChoiceCard({
 
       {/* Choice Grid */}
       <div className={styles.choiceGrid}>
-        {/* Choice A: TCP */}
-        <button
+        {options.map((option) => <button
+          key={option.id}
           type="button"
-          onClick={() => handleSelect("A")}
+          onClick={() => handleSelect(option.id)}
           disabled={isSubmitted}
           className={`
             ${styles.choiceCard} 
-            ${styles.cardA}
-            ${selectedChoice === "A" ? (isCorrect ? styles.selectedCardCorrect : styles.selectedCardWrong) : ''}
-            ${isSubmitted && activeCorrectOption === "A" ? styles.highlightWinner : ''}
+            ${option.id === 'A' ? styles.cardA : styles.cardB}
+            ${selectedChoice === option.id ? (isCorrect ? styles.selectedCardCorrect : styles.selectedCardWrong) : ''}
+            ${isSubmitted && activeCorrectOption === option.id ? styles.highlightWinner : ''}
           `}
         >
-          <div className={styles.iconCircleA}>
+          <div className={option.id === 'A' ? styles.iconCircleA : styles.iconCircleB}>
             <span className={`material-symbols-outlined ${styles.iconA}`} style={{ fontSize: '48px', fontVariationSettings: "'FILL' 1" }}>
-              assured_workload
+              {option.icon || 'check_circle'}
             </span>
           </div>
           <div className={styles.choiceDetails}>
-            <h3 className={styles.choiceTitle}>TCP</h3>
-            <p className={styles.choiceDesc}>Transmission Control Protocol</p>
+            <h3 className={styles.choiceTitle}>{option.title || option.text || option.label}</h3>
+            <p className={styles.choiceDesc}>{option.desc || ''}</p>
           </div>
-          <div className={styles.selectPillA}>
-            <span>Select A</span>
+          <div className={option.id === 'A' ? styles.selectPillA : styles.selectPillB}>
+            <span>Select {option.id}</span>
           </div>
-        </button>
-
-        {/* Choice B: UDP */}
-        <button
-          type="button"
-          onClick={() => handleSelect("B")}
-          disabled={isSubmitted}
-          className={`
-            ${styles.choiceCard} 
-            ${styles.cardB}
-            ${selectedChoice === "B" ? (isCorrect ? styles.selectedCardCorrect : styles.selectedCardWrong) : ''}
-            ${isSubmitted && activeCorrectOption === "B" ? styles.highlightWinner : ''}
-          `}
-        >
-          <div className={styles.iconCircleB}>
-            <span className={`material-symbols-outlined ${styles.iconB}`} style={{ fontSize: '48px', fontVariationSettings: "'FILL' 1" }}>
-              speed
-            </span>
-          </div>
-          <div className={styles.choiceDetails}>
-            <h3 className={styles.choiceTitle}>UDP</h3>
-            <p className={styles.choiceDesc}>User Datagram Protocol</p>
-          </div>
-          <div className={styles.selectPillB}>
-            <span>Select B</span>
-          </div>
-        </button>
+        </button>)}
       </div>
 
       {/* Rationale & Feedback */}

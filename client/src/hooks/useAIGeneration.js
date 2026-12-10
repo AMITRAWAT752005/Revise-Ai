@@ -3,13 +3,14 @@ import { generateRevisionContent } from '../services/aiService';
 
 /**
  * Custom React Hook to handle AI Content Generation API requests, loading states,
- * and error responses.
+ * persistence summaries, and error responses.
  */
 export const useAIGeneration = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [generatedContent, setGeneratedContent] = useState([]);
   const [meta, setMeta] = useState(null);
+  const [persistence, setPersistence] = useState(null);
 
   const requestGeneration = useCallback(async (options) => {
     setLoading(true);
@@ -18,6 +19,7 @@ export const useAIGeneration = () => {
       const result = await generateRevisionContent(options);
       setGeneratedContent(result.generatedContent);
       setMeta(result.meta);
+      setPersistence(result.persistence);
       return result;
     } catch (err) {
       const message = err.message || 'Failed to generate AI revision content.';
@@ -33,6 +35,7 @@ export const useAIGeneration = () => {
     setError(null);
     setGeneratedContent([]);
     setMeta(null);
+    setPersistence(null);
   }, []);
 
   return {
@@ -40,6 +43,7 @@ export const useAIGeneration = () => {
     error,
     generatedContent,
     meta,
+    persistence,
     requestGeneration,
     resetState,
   };

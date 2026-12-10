@@ -1,24 +1,6 @@
 import React, { useState } from 'react';
 import styles from './FlashcardCard.module.css';
 
-const defaultFlashcard = {
-  subject: 'Operating Systems Review',
-  category: 'Operating Systems Core Concept',
-  index: 12,
-  total: 50,
-  question: 'What is a Deadlock?',
-  answerTitle: 'Deadlock',
-  answerDefinition:
-    'A situation in computer systems where a set of processes are blocked because each process is holding a resource and waiting for another resource acquired by some other process.',
-  conditionsTitle: 'Key Conditions (Coffman):',
-  conditions: [
-    'Mutual Exclusion',
-    'Hold and Wait',
-    'No Preemption',
-    'Circular Wait'
-  ]
-};
-
 import { normalizeFlashcardData } from '../mockRevisionData';
 
 const FlashcardCard = ({
@@ -29,6 +11,10 @@ const FlashcardCard = ({
 }) => {
   const normalizedData = normalizeFlashcardData(data);
   const [isFlipped, setIsFlipped] = useState(initialFlipped);
+
+  if (!normalizedData.question || !normalizedData.answerDefinition) {
+    return <div className={styles.container}>No flashcard is available for this session.</div>;
+  }
 
   const handleFlip = () => {
     setIsFlipped(!isFlipped);
@@ -41,7 +27,9 @@ const FlashcardCard = ({
     }
   };
 
-  const progressPercent = Math.round(((normalizedData.index || 12) / (normalizedData.total || 50)) * 100);
+  const progressPercent = normalizedData.total > 0
+    ? Math.round((normalizedData.index / normalizedData.total) * 100)
+    : 0;
 
   return (
     <div className={styles.container}>
@@ -61,7 +49,7 @@ const FlashcardCard = ({
           <span className={styles.subjectText}>{normalizedData.subject}</span>
         </div>
         <span className={styles.countText}>
-          {normalizedData.index || 12} / {normalizedData.total || 50}
+          {normalizedData.index} / {normalizedData.total}
         </span>
       </div>
 

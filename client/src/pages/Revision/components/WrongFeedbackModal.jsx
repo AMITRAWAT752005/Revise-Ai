@@ -1,29 +1,16 @@
 import React from 'react';
 import styles from './WrongFeedbackModal.module.css';
 
-const defaultWrongData = {
-  subject: 'Network Protocols',
-  progressStep: 3,
-  totalSteps: 4,
-  question:
-    'Which transport layer protocol is connectionless and does not guarantee delivery?',
-  userSelection: 'TCP (Transmission Control Protocol)',
-  otherOptions: [
-    'UDP (User Datagram Protocol)',
-    'ICMP (Internet Control Message Protocol)'
-  ],
-  correctAnswer: 'UDP (User Datagram Protocol)',
-  title: 'Not quite! 👀',
-  explanation:
-    'TCP is connection-oriented and guarantees delivery. UDP is the connectionless one!'
-};
-
 const WrongFeedbackModal = ({
-  data = defaultWrongData,
+  data = {},
   onGotIt,
   onTryAgain,
   onBack
 }) => {
+  if (!data.question) {
+    return <div className={styles.container}>No feedback data is available for this session.</div>;
+  }
+
   return (
     <div className={styles.container}>
       {/* Context & Progress */}

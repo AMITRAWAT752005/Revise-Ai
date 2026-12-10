@@ -1,24 +1,15 @@
 import React, { useState } from 'react';
 import styles from './QuickPickCard.module.css';
 
-const defaultQuestion = {
-  subject: 'Operating Systems',
-  module: 'Module 4',
-  progress: 33,
-  question: 'What is the primary function of CPU scheduling?',
-  description: 'Select the most accurate description from the options below.',
-  options: [
-    { id: 'opt-1', icon: 'memory', label: 'Manage Process Execution', isCorrect: true },
-    { id: 'opt-2', icon: 'database', label: 'Allocate Disk Memory', isCorrect: false },
-    { id: 'opt-3', icon: 'router', label: 'Route Network Traffic', isCorrect: false }
-  ]
-};
-
 import { normalizeMCQData } from '../mockRevisionData';
 
 const QuickPickCard = ({ data, onSelectOption, onBack }) => {
   const normalizedData = normalizeMCQData(data);
   const [selectedId, setSelectedId] = useState(null);
+
+  if (!normalizedData.question || normalizedData.options.length === 0) {
+    return <div className={styles.wrapper}>No multiple-choice question is available for this session.</div>;
+  }
 
   const handleSelect = (option) => {
     setSelectedId(option.id);
@@ -67,7 +58,9 @@ const QuickPickCard = ({ data, onSelectOption, onBack }) => {
         {/* Question Header */}
         <div className={styles.cardHeader}>
           <h1 className={styles.questionTitle}>{normalizedData.question}</h1>
-          <p className={styles.questionSubtitle}>{normalizedData.description}</p>
+          {normalizedData.description && (
+            <p className={styles.questionSubtitle}>{normalizedData.description}</p>
+          )}
         </div>
 
         {/* Options Grid */}

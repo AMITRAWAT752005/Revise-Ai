@@ -14,13 +14,18 @@ import unitRoutes from './routes/unitRoutes.js';
 import studyMaterialRoutes from './routes/studyMaterialRoutes.js';
 import searchRoutes from './routes/searchRoutes.js';
 import aiRoutes from './routes/aiRoutes.js';
+import questionRoutes from './routes/questionRoutes.js';
+import flashcardRoutes from './routes/flashcardRoutes.js';
+import practiceSessionRoutes from './routes/practiceSessionRoutes.js';
 
 const app = express();
 const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
 const uploadsDirectory = path.resolve(currentDirectory, '../uploads');
 
 // Security HTTP headers
-app.use(helmet());
+app.use(helmet({
+  crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
+}));
 
 // CORS Configuration
 app.use(cors({
@@ -49,6 +54,9 @@ app.use('/api/syllabus', syllabusRoutes);
 app.use('/api/materials', studyMaterialRoutes);
 app.use('/api/search', searchRoutes);
 app.use('/api/ai', aiRoutes);
+app.use('/api/questions', questionRoutes);
+app.use('/api/flashcards', flashcardRoutes);
+app.use('/api/practice-sessions', practiceSessionRoutes);
 app.use('/api', unitRoutes);
 app.use('/api', topicRoutes);
 

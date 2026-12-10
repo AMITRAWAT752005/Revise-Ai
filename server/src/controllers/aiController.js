@@ -133,6 +133,35 @@ export const generateContentController = async (req, res) => {
         });
       }
     }
+    const distributionTypes = [
+        'MCQ',
+        'FillInTheBlank',
+        'TrueFalse',
+        'OneWord',
+        'MatchTheFollowing',
+        'Sequence',
+        'SpotTheMistake',
+        'WhatHappensNext',
+        'Flashcard',
+    ];
+    if (rawParams.typeCounts !== undefined || totalItems === 20) {
+      const typeCounts = rawParams.typeCounts || Object.fromEntries(
+        distributionTypes.map((type) => [type, type === 'Flashcard' ? 4 : 2]),
+      );
+      const hasExactDistribution = distributionTypes.every((type) => (
+        typeCounts[type] === (type === 'Flashcard' ? 4 : 2)
+      ));
+      const distributionTotal = Object.values(typeCounts)
+        .reduce((total, value) => total + Number(value || 0), 0);
+      if (!hasExactDistribution || distributionTotal !== 20 || totalItems !== 20) {
+        return res.status(400).json({
+          success: false,
+          message: 'Fixed subject generation requires exactly 20 items: 2 of each objective type and 4 flashcards.',
+        });
+      }
+      requestedTypes = distributionTypes;
+      rawParams.typeCounts = typeCounts;
+    }
 
     // 5. Resource Ownership Verification
     try {
@@ -162,6 +191,7 @@ export const generateContentController = async (req, res) => {
         totalItems,
         difficulty,
         requestedTypes,
+        typeCounts: rawParams.typeCounts,
       },
     });
 
@@ -170,7 +200,8 @@ export const generateContentController = async (req, res) => {
     //    This is non-blocking: persistence failures are reported in the response but do
     //    NOT cause the API to return 500 — the generated content is still returned.
     let persistenceSummary = null;
-    try {
+    if (mongoose.connection.readyState === 1) {
+      try {
       const resolvedMaterialId = await resolveMaterialId({
         userId: userId.toString(),
         subjectId,
@@ -203,23 +234,34 @@ export const generateContentController = async (req, res) => {
         persistenceSummary = {
           saved: 0,
           duplicates: 0,
+          skipped: 0,
           failed: 0,
-          errors: [],
           savedIds: [],
-          skipped: true,
+          duplicateIds: [],
+          skippedIds: [],
+          savedItems: [],
+          skippedItems: [],
+          errors: [],
+          skippedDueToNoMaterial: true,
           reason: 'No completed study material found for this subject/unit/topic. Upload and process a PDF first.',
         };
       }
-    } catch (persistErr) {
+      } catch (persistErr) {
       // Persistence layer error — log but do not fail the entire request.
       console.error('[aiController] Persistence error after generation:', persistErr?.message);
       persistenceSummary = {
         saved: 0,
         duplicates: 0,
+        skipped: 0,
         failed: generationResult.generatedContent.length,
-        errors: [{ type: 'batch', error: persistErr?.message || 'Persistence batch error' }],
         savedIds: [],
+        duplicateIds: [],
+        skippedIds: [],
+        savedItems: [],
+        skippedItems: [],
+        errors: [{ type: 'batch', error: persistErr?.message || 'Persistence batch error' }],
       };
+      }
     }
 
     // 8. Standardized Success Response (enriched with persistence summary)
@@ -227,7 +269,7 @@ export const generateContentController = async (req, res) => {
       success: true,
       data: {
         ...generationResult,
-        persistence: persistenceSummary,
+        ...(persistenceSummary ? { persistence: persistenceSummary } : {}),
       },
     });
   } catch (error) {
